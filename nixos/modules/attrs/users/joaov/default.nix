@@ -4,6 +4,7 @@
       common
       desktop
       development
+      syncthing
     ];
   };
 }
