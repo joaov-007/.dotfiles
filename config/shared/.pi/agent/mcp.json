@@ -19,7 +19,7 @@
       "command": "bash",
       "args": [
         "-lc",
-        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:$PATH\"; exec npx -y @modelcontextprotocol/server-sequential-thinking"
+        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#nodejs -c npx -y @modelcontextprotocol/server-sequential-thinking"
       ],
       "description": "Step-by-step structured reasoning helper. No API key."
     },
@@ -27,7 +27,7 @@
       "command": "bash",
       "args": [
         "-lc",
-        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:$PATH\"; exec uvx mcp-server-fetch"
+        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#uv -c uvx mcp-server-fetch"
       ],
       "description": "Fetch and convert web pages to markdown/text. No API key."
     },
@@ -35,7 +35,7 @@
       "command": "bash",
       "args": [
         "-lc",
-        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:$PATH\"; exec npx -y @kimtaeyoon83/mcp-server-youtube-transcript"
+        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#nodejs -c npx -y @kimtaeyoon83/mcp-server-youtube-transcript"
       ],
       "description": "Download YouTube video transcripts. No API key."
     },
@@ -50,15 +50,15 @@
       "command": "bash",
       "args": [
         "-lc",
-        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:$PATH\"; exec uvx --from local-deep-research ldr-mcp"
+        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#uv -c uvx --from local-deep-research ldr-mcp"
       ],
-      "description": "Open-source, self-hosted Perplexity-style research MCP (replaces Perplexity). Supports academic search (arXiv, PubMed, Semantic Scholar) and web sources. CAVEAT: requires local setup — install/configure Local Deep Research and a search/LLM backend (see https://github.com/LearningCircuit/local-deep-research/blob/main/docs/mcp-server.md); first run may be heavy and needs models/providers configured. Not a drop-in hosted API like Perplexity."
+      "description": "Open-source, self-hosted Perplexity-style research MCP (replaces Perplexity). Supports academic search (arXiv, PubMed, Semantic Scholar) and web sources. CAVEAT: requires local setup \u2014 install/configure Local Deep Research and a search/LLM backend (see https://github.com/LearningCircuit/local-deep-research/blob/main/docs/mcp-server.md); first run may be heavy and needs models/providers configured. Not a drop-in hosted API like Perplexity."
     },
     "bitwarden": {
       "command": "bash",
       "args": [
         "-lc",
-        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:$PATH\"; exec npx -y @bitwarden/mcp-server"
+        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#nodejs -c npx -y @bitwarden/mcp-server"
       ],
       "description": "Bitwarden vault/password access via official MCP server. Requires Bitwarden CLI auth: set BW_SESSION (from 'bw unlock --raw') or BW_CLIENTID/BW_CLIENTSECRET/BW_PASSWORD for API/self-hosted auth. Local stdio only; never expose publicly."
     },
@@ -66,7 +66,7 @@
       "command": "bash",
       "args": [
         "-lc",
-        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:$PATH\"; exec uvx markitdown-mcp"
+        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#uv -c uvx markitdown-mcp"
       ],
       "description": "Convert documents/files/URLs to Markdown via Microsoft MarkItDown MCP. Local stdio."
     }
