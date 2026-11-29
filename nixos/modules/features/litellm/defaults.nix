@@ -21,6 +21,7 @@
       "FIREWORKS_AI_API_KEY"
       "ZAI_API_KEY"
       "INCEPTION_API_KEY"
+      "FREE_LLM_API_KEY"
     ];
 
     cloudModels = [
@@ -128,6 +129,13 @@
         key = "INCEPTION_API_KEY";
         apiBase = "https://api.inceptionlabs.ai/v1";
       }
+      # Free-LLM Router (local, aggregates free providers).
+      {
+        name = "cloud-free-llm";
+        model = "openai/auto";
+        key = "FREE_LLM_API_KEY";
+        apiBase = "http://127.0.0.1:4100/v1";
+      }
     ];
 
     # Harness-facing aliases. Each alias is a real LiteLLM model group with
@@ -202,6 +210,12 @@
         model = "openrouter/liquid/lfm-3-1.7b:free";
         key = "OPENROUTER_API_KEY";
       }
+      {
+        name = "auto";
+        model = "openai/auto";
+        key = "FREE_LLM_API_KEY";
+        apiBase = "http://127.0.0.1:4100/v1";
+      }
 
       # auto-fast: low-latency pool.
       {
@@ -224,6 +238,12 @@
         model = "openai/mercury-3";
         key = "INCEPTION_API_KEY";
         apiBase = "https://api.inceptionlabs.ai/v1";
+      }
+      {
+        name = "auto-fast";
+        model = "openai/auto";
+        key = "FREE_LLM_API_KEY";
+        apiBase = "http://127.0.0.1:4100/v1";
       }
 
       # auto-code: coding pool.
@@ -253,6 +273,12 @@
         key = "ZAI_API_KEY";
         apiBase = "https://api.z.ai/api/paas/v4";
       }
+      {
+        name = "auto-code";
+        model = "openai/auto";
+        key = "FREE_LLM_API_KEY";
+        apiBase = "http://127.0.0.1:4100/v1";
+      }
 
       # auto-reasoning: stronger pool.
       {
@@ -274,6 +300,12 @@
         name = "auto-reasoning";
         model = "deepseek/deepseek-chat";
         key = "DEEPSEEK_API_KEY";
+      }
+      {
+        name = "auto-reasoning";
+        model = "openai/auto";
+        key = "FREE_LLM_API_KEY";
+        apiBase = "http://127.0.0.1:4100/v1";
       }
     ];
 
