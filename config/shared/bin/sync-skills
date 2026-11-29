@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# Sync the shared skill source into the OpenCode and Pi config trees.
+# Source of truth: config/shared/skills/<slug>/SKILL.md
+# Run after adding, removing or editing a skill directory. Safe to re-run.
+set -euo pipefail
+
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+root=$(cd -- "$script_dir/../../.." && pwd)
+src="$root/config/shared/skills"
+targets=(
+  "$root/config/shared/.config/opencode/skills"
+  "$root/config/shared/.pi/agent/skills"
+)
+link_prefix='../../../skills/'
+
+check_only=0
+case "${1:-}" in
+  "") ;;
+  --check | -n) check_only=1 ;;
+  -h | --help)
+    printf 'usage: sync-skills [--check]\n'
+    exit 0
+    ;;
+  *)
+    printf 'sync-skills: unknown argument: %s\n' "$1" >&2
+    exit 2
+    ;;
+esac
+
+fail() {
+  printf 'sync-skills: %s\n' "$*" >&2
+  exit 1
+}
+note() {
+  printf 'sync-skills: %s\n' "$*"
+}
+
+[ -d "$src" ] || fail "missing skill source directory: $src"
+
+skills=()
+for dir in "$src"/*/; do
+  [ -d "$dir" ] || continue
+  slug=${dir%/}
+  slug=${slug##*/}
+  case "$slug" in
+    README | readme | .*) continue ;;
+  esac
+
+  file="$dir/SKILL.md"
+  [ -f "$file" ] || fail "$slug: missing SKILL.md"
+  [ "$(sed -n '1p' "$file")" = '---' ] || fail "$slug: SKILL.md must start with ---"
+  awk 'NR > 1 && $0 == "---" { found = 1; exit } NR > 40 { exit } END { if (!found) exit 1 }' "$file" \
+    || fail "$slug: SKILL.md has no closing --- frontmatter delimiter"
+  grep -q '^name:[[:space:]]*' "$file" || fail "$slug: SKILL.md has no name field"
+  grep -q '^description:[[:space:]]*' "$file" || fail "$slug: SKILL.md has no description field"
+
+  name=$(awk '
+    /^name:/ {
+      sub(/^name:[[:space:]]*/, "")
+      gsub(/["\047]/, "")
+      sub(/[[:space:]]+$/, "")
+      print
+      exit
+    }' "$file")
+  [ "$name" = "$slug" ] || fail "$slug: frontmatter name '$name' must match directory name '$slug'"
+
+  skills+=("$slug")
+done
+
+((${#skills[@]})) || fail "no skills found under $src"
+
+changes=0
+sync_target() {
+  local target=$1 slug link dest action existing keep
+
+  if [ ! -d "$target" ]; then
+    if [ "$check_only" -eq 1 ]; then
+      note "would create $target"
+      changes=$((changes + 1))
+    else
+      mkdir -p -- "$target"
+      note "created $target"
+    fi
+  fi
+
+  for slug in "${skills[@]}"; do
+    link="$target/$slug"
+    dest="${link_prefix}${slug}"
+    if [ -L "$link" ]; then
+      if [ "$(readlink -- "$link")" = "$dest" ]; then
+        continue
+      fi
+      action=replace
+    elif [ -e "$link" ]; then
+      printf 'sync-skills: warning: %s is not a symlink; left untouched\n' "$link" >&2
+      continue
+    else
+      action=create
+    fi
+
+    if [ "$check_only" -eq 1 ]; then
+      note "would $action $link -> $dest"
+      changes=$((changes + 1))
+    else
+      ln -sfnT -- "$dest" "$link"
+      note "$action $link -> $dest"
+    fi
+  done
+
+  for link in "$target"/*; do
+    [ -L "$link" ] || continue
+    dest=$(readlink -- "$link")
+    case "$dest" in
+      "$link_prefix"*) ;;
+      *) continue ;;
+    esac
+    existing=${link##*/}
+    keep=0
+    for slug in "${skills[@]}"; do
+      if [ "$slug" = "$existing" ]; then
+        keep=1
+        break
+      fi
+    done
+    if [ "$keep" -eq 0 ]; then
+      if [ "$check_only" -eq 1 ]; then
+        note "would prune $link"
+        changes=$((changes + 1))
+      else
+        rm -- "$link"
+        note "pruned $link"
+      fi
+    fi
+  done
+}
+
+for target in "${targets[@]}"; do
+  sync_target "$target"
+done
+
+note "synced ${#skills[@]} skills to ${#targets[@]} targets"
+if [ "$check_only" -eq 1 ] && [ "$changes" -gt 0 ]; then
+  exit 1
+fi
