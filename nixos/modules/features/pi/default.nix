@@ -6,6 +6,7 @@
   }: {
     config,
     lib,
+    sharedSkills,
     symlinkRoot,
     ...
   }: let
@@ -93,34 +94,19 @@
       };
     };
 
-    trustedSkillLoader = pkgs.writeText "pi-trusted-skills.ts" ''
-      import { existsSync } from "node:fs";
-      import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-
-      const trustedSources: string[] = ${builtins.toJSON config.programs.pi.trustedSkillSources};
-
-      export default function (pi: ExtensionAPI) {
-        pi.on("resources_discover", () => ({
-          skillPaths: trustedSources.filter((path) => existsSync(path)),
-        }));
-      }
-    '';
-
     fffExtension = "${self'.packages.pi-fff}/lib/node_modules/@ff-labs/pi-fff/src/index.ts";
 
     portableSettings = builtins.fromJSON (
       builtins.readFile ../../../../config/shared/.pi/agent/settings.json
     );
 
-    portablePackages = portableSettings.packages or [ ];
+    portablePackages = portableSettings.packages or [];
     nixPackages = builtins.filter (pkg: pkg != "npm:@ff-labs/pi-fff@0.11.0") portablePackages;
   in {
     options.programs.pi.trustedSkillSources = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [
-        "${config.home.homeDirectory}/.dotfiles/config/shared/skills"
-        "${config.home.homeDirectory}/.dotfiles-more-nixos-opts/skills"
-      ];
+      default = config.programs.sharedSkills.trustedSources;
+      defaultText = lib.literalExpression "config.programs.sharedSkills.trustedSources";
       description = "Trusted directories recursively scanned for Pi skills at startup and reload.";
     };
 
@@ -135,10 +121,16 @@
           packages = nixPackages;
           extensions = [
             fffExtension
-            "${trustedSkillLoader}"
+            "${config.programs.sharedSkills.piExtension}"
           ];
         }
       );
+
+      # Out-of-store link: the sync script can refresh skills without a switch.
+      home.file.".pi/agent/skills" = {
+        source = config.lib.file.mkOutOfStoreSymlink sharedSkills.piSkills;
+        recursive = false;
+      };
 
       home.file.".pi/agent/mcp.json".source =
         config.lib.file.mkOutOfStoreSymlink

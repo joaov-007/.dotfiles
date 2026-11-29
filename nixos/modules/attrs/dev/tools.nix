@@ -60,6 +60,8 @@
       git
       nvim
       pi
+      opencode
+      sharedSkills
     ];
 
     programs.lazygit = {
