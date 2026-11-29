@@ -20,8 +20,8 @@
             "cacheRead": 0,
             "cacheWrite": 0
           },
-          "contextWindow": 32768,
-          "maxTokens": 8192
+          "contextWindow": 4096,
+          "maxTokens": 2048
         },
         {
           "id": "local-code",
@@ -36,8 +36,56 @@
             "cacheRead": 0,
             "cacheWrite": 0
           },
-          "contextWindow": 32768,
-          "maxTokens": 8192
+          "contextWindow": 4096,
+          "maxTokens": 2048
+        },
+        {
+          "id": "local-medium",
+          "name": "Local Medium (qwen3 8b, no thinking)",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 4096,
+          "maxTokens": 2048
+        },
+        {
+          "id": "local-uncensored",
+          "name": "Local Uncensored (Qwen2.5 3B abliterated)",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 4096,
+          "maxTokens": 2048
+        },
+        {
+          "id": "local-dolphin",
+          "name": "Local Dolphin 3.0 3B",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 4096,
+          "maxTokens": 2048
         },
         {
           "id": "cloud-groq",
