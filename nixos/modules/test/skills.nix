@@ -228,7 +228,7 @@
         });
       in
         pkgs.runCommand "skills-loader-check" {
-          nativeBuildInputs = [python];
+          nativeBuildInputs = [python pkgs.bash];
         } ''
           export SYNC_SCRIPT=${pkgs.writeText "sync-skills" syncText}
           export TOOL_CONFIGS=${configs}
@@ -285,9 +285,12 @@
           before = {key: digest(path) for key, path in config_paths.items()}
 
           env = dict(os.environ, HOME=home, DOTFILES_ROOT=repo)
-          result = subprocess.run([script], env=env, capture_output=True, text=True)
-          if result.returncode != 0:
-              result = subprocess.run(["sh", script], env=env, capture_output=True, text=True)
+          try:
+              result = subprocess.run([script], env=env, capture_output=True, text=True)
+          except OSError:
+              result = None
+          if result is None or result.returncode != 0:
+              result = subprocess.run(["bash", script], env=env, capture_output=True, text=True)
           if result.returncode != 0:
               print("FAIL: sync script did not run cleanly", file=sys.stderr)
               print(result.stdout, file=sys.stderr)
