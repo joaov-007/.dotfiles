@@ -24,28 +24,110 @@
     ];
 
     cloudModels = [
-      {name = "cloud-groq"; model = "groq/openai/gpt-oss-20b"; key = "GROQ_API_KEY";}
-      {name = "cloud-groq-big"; model = "groq/openai/gpt-oss-120b"; key = "GROQ_API_KEY";}
-      {name = "cloud-mistral"; model = "mistral/mistral-small-latest"; key = "MISTRAL_API_KEY";}
-      {name = "cloud-mistral-mini"; model = "mistral/ministral-8b-latest"; key = "MISTRAL_API_KEY";}
-      {name = "cloud-code"; model = "mistral/codestral-latest"; key = "MISTRAL_API_KEY";}
-      {name = "cloud-openrouter"; model = "openrouter/liquid/lfm-3-1.7b:free"; key = "OPENROUTER_API_KEY";}
-      {name = "cloud-nemotron"; model = "openrouter/nvidia/nemotron-3.5-lightning:free"; key = "OPENROUTER_API_KEY";}
-      {name = "cloud-gemma"; model = "openrouter/google/gemma-4-31b-it:free"; key = "OPENROUTER_API_KEY";}
-      {name = "cloud-free"; model = "openrouter/openrouter/free"; key = "OPENROUTER_API_KEY";}
-      {name = "cloud-openai"; model = "openai/gpt-4o-mini"; key = "OPENAI_API_KEY";}
-      {name = "cloud-anthropic"; model = "anthropic/claude-3-5-haiku-20241022"; key = "ANTHROPIC_API_KEY";}
-      {name = "cloud-gemini"; model = "gemini/gemini-2.0-flash"; key = "GEMINI_API_KEY";}
-      {name = "cloud-deepseek"; model = "deepseek/deepseek-chat"; key = "DEEPSEEK_API_KEY";}
-      {name = "cloud-cohere"; model = "cohere/command-r7b-12-2024"; key = "COHERE_API_KEY";}
-      {name = "cloud-together"; model = "together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo"; key = "TOGETHERAI_API_KEY";}
-      {name = "cloud-xai"; model = "xai/grok-2-1212"; key = "XAI_API_KEY";}
-      {name = "cloud-cerebras"; model = "cerebras/llama3-70b-instruct"; key = "CEREBRAS_API_KEY";}
-      {name = "cloud-fireworks"; model = "fireworks_ai/accounts/fireworks/models/llama-v3p1-8b-instruct"; key = "FIREWORKS_AI_API_KEY";}
+      {
+        name = "cloud-groq";
+        model = "groq/openai/gpt-oss-20b";
+        key = "GROQ_API_KEY";
+      }
+      {
+        name = "cloud-groq-big";
+        model = "groq/openai/gpt-oss-120b";
+        key = "GROQ_API_KEY";
+      }
+      {
+        name = "cloud-mistral";
+        model = "mistral/mistral-small-latest";
+        key = "MISTRAL_API_KEY";
+      }
+      {
+        name = "cloud-mistral-mini";
+        model = "mistral/ministral-8b-latest";
+        key = "MISTRAL_API_KEY";
+      }
+      {
+        name = "cloud-code";
+        model = "mistral/codestral-latest";
+        key = "MISTRAL_API_KEY";
+      }
+      {
+        name = "cloud-openrouter";
+        model = "openrouter/liquid/lfm-3-1.7b:free";
+        key = "OPENROUTER_API_KEY";
+      }
+      {
+        name = "cloud-nemotron";
+        model = "openrouter/nvidia/nemotron-3.5-lightning:free";
+        key = "OPENROUTER_API_KEY";
+      }
+      {
+        name = "cloud-gemma";
+        model = "openrouter/google/gemma-4-31b-it:free";
+        key = "OPENROUTER_API_KEY";
+      }
+      {
+        name = "cloud-free";
+        model = "openrouter/openrouter/free";
+        key = "OPENROUTER_API_KEY";
+      }
+      {
+        name = "cloud-openai";
+        model = "openai/gpt-4o-mini";
+        key = "OPENAI_API_KEY";
+      }
+      {
+        name = "cloud-anthropic";
+        model = "anthropic/claude-3-5-haiku-20241022";
+        key = "ANTHROPIC_API_KEY";
+      }
+      {
+        name = "cloud-gemini";
+        model = "gemini/gemini-2.0-flash";
+        key = "GEMINI_API_KEY";
+      }
+      {
+        name = "cloud-deepseek";
+        model = "deepseek/deepseek-chat";
+        key = "DEEPSEEK_API_KEY";
+      }
+      {
+        name = "cloud-cohere";
+        model = "cohere/command-r7b-12-2024";
+        key = "COHERE_API_KEY";
+      }
+      {
+        name = "cloud-together";
+        model = "together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo";
+        key = "TOGETHERAI_API_KEY";
+      }
+      {
+        name = "cloud-xai";
+        model = "xai/grok-2-1212";
+        key = "XAI_API_KEY";
+      }
+      {
+        name = "cloud-cerebras";
+        model = "cerebras/llama3-70b-instruct";
+        key = "CEREBRAS_API_KEY";
+      }
+      {
+        name = "cloud-fireworks";
+        model = "fireworks_ai/accounts/fireworks/models/llama-v3p1-8b-instruct";
+        key = "FIREWORKS_AI_API_KEY";
+      }
       # Verified via free-llm.com: permanent free Flash tier, no card.
-      {name = "cloud-zai"; model = "openai/glm-4.7-flash"; key = "ZAI_API_KEY"; apiBase = "https://api.z.ai/api/paas/v4";}
+      {
+        name = "cloud-zai";
+        model = "openai/glm-4.7-flash";
+        key = "ZAI_API_KEY";
+        apiBase = "https://api.z.ai/api/paas/v4";
+      }
       # One-time 100M-token grant, no card required at signup.
-      {name = "cloud-inception"; model = "openai/mercury-3"; key = "INCEPTION_API_KEY"; apiBase = "https://api.inceptionlabs.ai/v1";}
+      {
+        name = "cloud-inception";
+        model = "openai/mercury-3";
+        key = "INCEPTION_API_KEY";
+        apiBase = "https://api.inceptionlabs.ai/v1";
+      }
     ];
 
     # Harness-facing aliases. Each alias is a real LiteLLM model group with
@@ -53,48 +135,174 @@
     # the group fallback is used.
     autoModels = [
       # auto: balanced general pool.
-      {name = "auto"; model = "groq/openai/gpt-oss-20b"; key = "GROQ_API_KEY";}
-      {name = "auto"; model = "mistral/mistral-small-latest"; key = "MISTRAL_API_KEY";}
-      {name = "auto"; model = "openai/gpt-4o-mini"; key = "OPENAI_API_KEY";}
-      {name = "auto"; model = "anthropic/claude-3-5-haiku-20241022"; key = "ANTHROPIC_API_KEY";}
-      {name = "auto"; model = "gemini/gemini-2.0-flash"; key = "GEMINI_API_KEY";}
-      {name = "auto"; model = "cerebras/llama3-70b-instruct"; key = "CEREBRAS_API_KEY";}
-      {name = "auto"; model = "xai/grok-2-1212"; key = "XAI_API_KEY";}
-      {name = "auto"; model = "deepseek/deepseek-chat"; key = "DEEPSEEK_API_KEY";}
-      {name = "auto"; model = "cohere/command-r7b-12-2024"; key = "COHERE_API_KEY";}
-      {name = "auto"; model = "together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo"; key = "TOGETHERAI_API_KEY";}
-      {name = "auto"; model = "fireworks_ai/accounts/fireworks/models/llama-v3p1-8b-instruct"; key = "FIREWORKS_AI_API_KEY";}
-      {name = "auto"; model = "openai/glm-4.7-flash"; key = "ZAI_API_KEY"; apiBase = "https://api.z.ai/api/paas/v4";}
-      {name = "auto"; model = "openai/mercury-3"; key = "INCEPTION_API_KEY"; apiBase = "https://api.inceptionlabs.ai/v1";}
-      {name = "auto"; model = "openrouter/liquid/lfm-3-1.7b:free"; key = "OPENROUTER_API_KEY";}
+      {
+        name = "auto";
+        model = "groq/openai/gpt-oss-20b";
+        key = "GROQ_API_KEY";
+      }
+      {
+        name = "auto";
+        model = "mistral/mistral-small-latest";
+        key = "MISTRAL_API_KEY";
+      }
+      {
+        name = "auto";
+        model = "openai/gpt-4o-mini";
+        key = "OPENAI_API_KEY";
+      }
+      {
+        name = "auto";
+        model = "anthropic/claude-3-5-haiku-20241022";
+        key = "ANTHROPIC_API_KEY";
+      }
+      {
+        name = "auto";
+        model = "gemini/gemini-2.0-flash";
+        key = "GEMINI_API_KEY";
+      }
+      {
+        name = "auto";
+        model = "cerebras/llama3-70b-instruct";
+        key = "CEREBRAS_API_KEY";
+      }
+      {
+        name = "auto";
+        model = "xai/grok-2-1212";
+        key = "XAI_API_KEY";
+      }
+      {
+        name = "auto";
+        model = "deepseek/deepseek-chat";
+        key = "DEEPSEEK_API_KEY";
+      }
+      {
+        name = "auto";
+        model = "cohere/command-r7b-12-2024";
+        key = "COHERE_API_KEY";
+      }
+      {
+        name = "auto";
+        model = "together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo";
+        key = "TOGETHERAI_API_KEY";
+      }
+      {
+        name = "auto";
+        model = "fireworks_ai/accounts/fireworks/models/llama-v3p1-8b-instruct";
+        key = "FIREWORKS_AI_API_KEY";
+      }
+      {
+        name = "auto";
+        model = "openai/glm-4.7-flash";
+        key = "ZAI_API_KEY";
+        apiBase = "https://api.z.ai/api/paas/v4";
+      }
+      {
+        name = "auto";
+        model = "openai/mercury-3";
+        key = "INCEPTION_API_KEY";
+        apiBase = "https://api.inceptionlabs.ai/v1";
+      }
+      {
+        name = "auto";
+        model = "openrouter/liquid/lfm-3-1.7b:free";
+        key = "OPENROUTER_API_KEY";
+      }
 
       # auto-fast: low-latency pool.
-      {name = "auto-fast"; model = "groq/openai/gpt-oss-20b"; key = "GROQ_API_KEY";}
-      {name = "auto-fast"; model = "mistral/ministral-8b-latest"; key = "MISTRAL_API_KEY";}
-      {name = "auto-fast"; model = "gemini/gemini-2.0-flash"; key = "GEMINI_API_KEY";}
-      {name = "auto-fast"; model = "cerebras/llama3-70b-instruct"; key = "CEREBRAS_API_KEY";}
-      {name = "auto-fast"; model = "openai/mercury-3"; key = "INCEPTION_API_KEY"; apiBase = "https://api.inceptionlabs.ai/v1";}
+      {
+        name = "auto-fast";
+        model = "groq/openai/gpt-oss-20b";
+        key = "GROQ_API_KEY";
+      }
+      {
+        name = "auto-fast";
+        model = "mistral/ministral-8b-latest";
+        key = "MISTRAL_API_KEY";
+      }
+      {
+        name = "auto-fast";
+        model = "gemini/gemini-2.0-flash";
+        key = "GEMINI_API_KEY";
+      }
+      {
+        name = "auto-fast";
+        model = "cerebras/llama3-70b-instruct";
+        key = "CEREBRAS_API_KEY";
+      }
+      {
+        name = "auto-fast";
+        model = "openai/mercury-3";
+        key = "INCEPTION_API_KEY";
+        apiBase = "https://api.inceptionlabs.ai/v1";
+      }
 
       # auto-code: coding pool.
-      {name = "auto-code"; model = "mistral/codestral-latest"; key = "MISTRAL_API_KEY";}
-      {name = "auto-code"; model = "groq/openai/gpt-oss-120b"; key = "GROQ_API_KEY";}
-      {name = "auto-code"; model = "openai/gpt-4o-mini"; key = "OPENAI_API_KEY";}
-      {name = "auto-code"; model = "together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo"; key = "TOGETHERAI_API_KEY";}
-      {name = "auto-code"; model = "openai/glm-4.7-flash"; key = "ZAI_API_KEY"; apiBase = "https://api.z.ai/api/paas/v4";}
+      {
+        name = "auto-code";
+        model = "mistral/codestral-latest";
+        key = "MISTRAL_API_KEY";
+      }
+      {
+        name = "auto-code";
+        model = "groq/openai/gpt-oss-120b";
+        key = "GROQ_API_KEY";
+      }
+      {
+        name = "auto-code";
+        model = "openai/gpt-4o-mini";
+        key = "OPENAI_API_KEY";
+      }
+      {
+        name = "auto-code";
+        model = "together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo";
+        key = "TOGETHERAI_API_KEY";
+      }
+      {
+        name = "auto-code";
+        model = "openai/glm-4.7-flash";
+        key = "ZAI_API_KEY";
+        apiBase = "https://api.z.ai/api/paas/v4";
+      }
 
       # auto-reasoning: stronger pool.
-      {name = "auto-reasoning"; model = "groq/openai/gpt-oss-120b"; key = "GROQ_API_KEY";}
-      {name = "auto-reasoning"; model = "openai/gpt-4o-mini"; key = "OPENAI_API_KEY";}
-      {name = "auto-reasoning"; model = "xai/grok-2-1212"; key = "XAI_API_KEY";}
-      {name = "auto-reasoning"; model = "deepseek/deepseek-chat"; key = "DEEPSEEK_API_KEY";}
+      {
+        name = "auto-reasoning";
+        model = "groq/openai/gpt-oss-120b";
+        key = "GROQ_API_KEY";
+      }
+      {
+        name = "auto-reasoning";
+        model = "openai/gpt-4o-mini";
+        key = "OPENAI_API_KEY";
+      }
+      {
+        name = "auto-reasoning";
+        model = "xai/grok-2-1212";
+        key = "XAI_API_KEY";
+      }
+      {
+        name = "auto-reasoning";
+        model = "deepseek/deepseek-chat";
+        key = "DEEPSEEK_API_KEY";
+      }
     ];
 
     # Plain strings keep their exact indentation; an indented Nix string would
     # strip it and only indent the first interpolated line.
-    renderDeployment = {name, model, key, apiBase ? null, timeout ? 30}:
-      "  - model_name: ${name}\n    litellm_params:\n      model: ${model}\n      api_key: os.environ/${key}\n" +
-      (if apiBase != null then "      api_base: ${apiBase}\n" else "") +
-      "      timeout: ${toString timeout}\n";
+    renderDeployment = {
+      name,
+      model,
+      key,
+      apiBase ? null,
+      timeout ? 30,
+    }:
+      "  - model_name: ${name}\n    litellm_params:\n      model: ${model}\n      api_key: os.environ/${key}\n"
+      + (
+        if apiBase != null
+        then "      api_base: ${apiBase}\n"
+        else ""
+      )
+      + "      timeout: ${toString timeout}\n";
 
     configFile = pkgs.writeText "litellm-config.yaml" ''
       model_list:
@@ -262,7 +470,7 @@
         ];
         volumes = [
           "${configFile}:/etc/litellm/config.yaml:ro"
-          "${sanitizer}:/etc/litellm/hooks/litellm_sanitize.py:ro"
+          "${sanitizer}:/etc/litellm/litellm_sanitize.py:ro"
         ];
         environment = {
           PYTHONPATH = "/etc/litellm/hooks";
