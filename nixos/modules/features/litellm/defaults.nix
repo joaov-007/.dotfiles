@@ -150,11 +150,6 @@
       }
       {
         name = "auto";
-        model = "mistral/mistral-small-latest";
-        key = "MISTRAL_API_KEY";
-      }
-      {
-        name = "auto";
         model = "openai/gpt-4o-mini";
         key = "OPENAI_API_KEY";
       }
@@ -225,11 +220,6 @@
       }
       {
         name = "auto-fast";
-        model = "mistral/ministral-8b-latest";
-        key = "MISTRAL_API_KEY";
-      }
-      {
-        name = "auto-fast";
         model = "cerebras/llama3-70b-instruct";
         key = "CEREBRAS_API_KEY";
       }
@@ -247,11 +237,6 @@
       }
 
       # auto-code: coding pool.
-      {
-        name = "auto-code";
-        model = "mistral/codestral-latest";
-        key = "MISTRAL_API_KEY";
-      }
       {
         name = "auto-code";
         model = "groq/openai/gpt-oss-120b";
