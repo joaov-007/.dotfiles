@@ -157,11 +157,6 @@
       }
       {
         name = "auto";
-        model = "gemini/gemini-2.0-flash";
-        key = "GEMINI_API_KEY";
-      }
-      {
-        name = "auto";
         model = "cerebras/llama3-70b-instruct";
         key = "CEREBRAS_API_KEY";
       }
@@ -218,11 +213,6 @@
         name = "auto-fast";
         model = "mistral/ministral-8b-latest";
         key = "MISTRAL_API_KEY";
-      }
-      {
-        name = "auto-fast";
-        model = "gemini/gemini-2.0-flash";
-        key = "GEMINI_API_KEY";
       }
       {
         name = "auto-fast";
@@ -376,7 +366,7 @@
         modify_params: true
         # Pi/OpenCode replay reasoning fields in assistant messages; providers
         # such as Groq and Mistral reject them. See the mounted hook below.
-        callbacks: ["litellm_sanitize.StripReasoningContent"]
+        callbacks: ["litellm_sanitize.strip_reasoning_content"]
         num_retries: 0
         request_timeout: 90
         default_fallbacks: ["auto"]
@@ -431,6 +421,11 @@
                           message.pop("reasoning_content", None)
                           message.pop("thinking_blocks", None)
               return data
+
+      # The config loader fetches this attribute and registers it as the
+      # callback; registering the class itself makes instance hooks such as
+      # async_post_call_success_hook fail with a missing 'self' argument.
+      strip_reasoning_content = StripReasoningContent()
     '';
   in {
     imports = [self.modules.nixos.podman];
