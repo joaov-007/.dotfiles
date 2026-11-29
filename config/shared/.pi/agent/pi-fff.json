@@ -1,3 +1,4 @@
 {
-  "mode": "tools-and-ui"
+  "mode": "tools-and-ui",
+  "enableHomeDirScanning": false
 }
