@@ -29,8 +29,12 @@ and Pi read generated links; no per-tool config edits are needed.
 prunes only symlinks it created. It never overwrites a real file or directory.
 Removing a skill directory and re-running removes both links.
 
-## Current skills
+## Git policy
 
-boss-alignment, philosophy-dialogue, role-cto, role-devops-engineer,
-role-junior-developer, role-product-designer, role-product-manager,
-role-qa-engineer, role-senior-developer.
+Only `skill-discovery` is tracked in this directory. Other skill directories
+are local-only: Git ignores them, but `sync-skills` still links them so they
+remain discoverable on this machine.
+
+## Current tracked skill
+
+skill-discovery
