@@ -24,6 +24,13 @@ config/shared/.config/opencode/memory/*
 config/shared/.config/opencode/skills/*
 config/shared/.config/opencode/themes/*
 
+# Shared skills: only the discovery skill is tracked; others stay local.
+config/shared/skills/*/
+!config/shared/skills/skill-discovery/
+!config/shared/skills/skill-discovery/**
+config/shared/.pi/agent/skills/*
+!config/shared/.pi/agent/skills/skill-discovery
+
 # Pi agent: config portátil pode entrar; estado gerado/runtime/sensível não.
 # Gerados/runtime (não portáveis): npm, git, sessions, tmp, logs, cache.
 config/shared/.pi/agent/auth.json
