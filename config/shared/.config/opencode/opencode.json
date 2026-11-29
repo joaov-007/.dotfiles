@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "litellm/auto",
   "permissions": [
     {
       "action": "read",
@@ -123,8 +124,16 @@
         "apiKey": "{env:LITELLM_MASTER_KEY}"
       },
       "models": {
+        "auto": { "name": "Auto (balanced cloud + local fallback)" },
+        "auto-local": { "name": "Auto Local (Ollama only)" },
+        "auto-fast": { "name": "Auto Fast (low-latency cloud)" },
+        "auto-code": { "name": "Auto Code (coding cloud + local)" },
+        "auto-reasoning": { "name": "Auto Reasoning (stronger cloud + local)" },
         "local-general": { "name": "Local General" },
         "local-code": { "name": "Local Code" },
+        "local-medium": { "name": "Local Medium (qwen3 8b)" },
+        "local-uncensored": { "name": "Local Uncensored (Qwen2.5 3B)" },
+        "local-dolphin": { "name": "Local Dolphin 3.0 3B" },
         "cloud-groq": { "name": "Groq gpt-oss-20b" },
         "cloud-groq-big": { "name": "Groq gpt-oss-120b" },
         "cloud-mistral": { "name": "Mistral Small" },

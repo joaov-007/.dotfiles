@@ -4,14 +4,101 @@
     pkgs,
     ...
   }: let
+    # Add a provider here and in cloudModels/autoModels below; its key is
+    # declared in /etc/litellm.env by the container preStart hook.
+    cloudCredentials = [
+      "GROQ_API_KEY"
+      "MISTRAL_API_KEY"
+      "OPENROUTER_API_KEY"
+      "OPENAI_API_KEY"
+      "ANTHROPIC_API_KEY"
+      "GEMINI_API_KEY"
+      "DEEPSEEK_API_KEY"
+      "COHERE_API_KEY"
+      "TOGETHERAI_API_KEY"
+      "XAI_API_KEY"
+      "CEREBRAS_API_KEY"
+      "FIREWORKS_AI_API_KEY"
+      "ZAI_API_KEY"
+      "INCEPTION_API_KEY"
+    ];
+
+    cloudModels = [
+      {name = "cloud-groq"; model = "groq/openai/gpt-oss-20b"; key = "GROQ_API_KEY";}
+      {name = "cloud-groq-big"; model = "groq/openai/gpt-oss-120b"; key = "GROQ_API_KEY";}
+      {name = "cloud-mistral"; model = "mistral/mistral-small-latest"; key = "MISTRAL_API_KEY";}
+      {name = "cloud-mistral-mini"; model = "mistral/ministral-8b-latest"; key = "MISTRAL_API_KEY";}
+      {name = "cloud-code"; model = "mistral/codestral-latest"; key = "MISTRAL_API_KEY";}
+      {name = "cloud-openrouter"; model = "openrouter/liquid/lfm-3-1.7b:free"; key = "OPENROUTER_API_KEY";}
+      {name = "cloud-nemotron"; model = "openrouter/nvidia/nemotron-3.5-lightning:free"; key = "OPENROUTER_API_KEY";}
+      {name = "cloud-gemma"; model = "openrouter/google/gemma-4-31b-it:free"; key = "OPENROUTER_API_KEY";}
+      {name = "cloud-free"; model = "openrouter/openrouter/free"; key = "OPENROUTER_API_KEY";}
+      {name = "cloud-openai"; model = "openai/gpt-4o-mini"; key = "OPENAI_API_KEY";}
+      {name = "cloud-anthropic"; model = "anthropic/claude-3-5-haiku-20241022"; key = "ANTHROPIC_API_KEY";}
+      {name = "cloud-gemini"; model = "gemini/gemini-2.0-flash"; key = "GEMINI_API_KEY";}
+      {name = "cloud-deepseek"; model = "deepseek/deepseek-chat"; key = "DEEPSEEK_API_KEY";}
+      {name = "cloud-cohere"; model = "cohere/command-r7b-12-2024"; key = "COHERE_API_KEY";}
+      {name = "cloud-together"; model = "together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo"; key = "TOGETHERAI_API_KEY";}
+      {name = "cloud-xai"; model = "xai/grok-2-1212"; key = "XAI_API_KEY";}
+      {name = "cloud-cerebras"; model = "cerebras/llama3-70b-instruct"; key = "CEREBRAS_API_KEY";}
+      {name = "cloud-fireworks"; model = "fireworks_ai/accounts/fireworks/models/llama-v3p1-8b-instruct"; key = "FIREWORKS_AI_API_KEY";}
+      # Verified via free-llm.com: permanent free Flash tier, no card.
+      {name = "cloud-zai"; model = "openai/glm-4.7-flash"; key = "ZAI_API_KEY"; apiBase = "https://api.z.ai/api/paas/v4";}
+      # One-time 100M-token grant, no card required at signup.
+      {name = "cloud-inception"; model = "openai/mercury-3"; key = "INCEPTION_API_KEY"; apiBase = "https://api.inceptionlabs.ai/v1";}
+    ];
+
+    # Harness-facing aliases. Each alias is a real LiteLLM model group with
+    # multiple deployments, so simple-shuffle rotates/fails over them before
+    # the group fallback is used.
+    autoModels = [
+      # auto: balanced general pool.
+      {name = "auto"; model = "groq/openai/gpt-oss-20b"; key = "GROQ_API_KEY";}
+      {name = "auto"; model = "mistral/mistral-small-latest"; key = "MISTRAL_API_KEY";}
+      {name = "auto"; model = "openai/gpt-4o-mini"; key = "OPENAI_API_KEY";}
+      {name = "auto"; model = "anthropic/claude-3-5-haiku-20241022"; key = "ANTHROPIC_API_KEY";}
+      {name = "auto"; model = "gemini/gemini-2.0-flash"; key = "GEMINI_API_KEY";}
+      {name = "auto"; model = "cerebras/llama3-70b-instruct"; key = "CEREBRAS_API_KEY";}
+      {name = "auto"; model = "xai/grok-2-1212"; key = "XAI_API_KEY";}
+      {name = "auto"; model = "deepseek/deepseek-chat"; key = "DEEPSEEK_API_KEY";}
+      {name = "auto"; model = "cohere/command-r7b-12-2024"; key = "COHERE_API_KEY";}
+      {name = "auto"; model = "together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo"; key = "TOGETHERAI_API_KEY";}
+      {name = "auto"; model = "fireworks_ai/accounts/fireworks/models/llama-v3p1-8b-instruct"; key = "FIREWORKS_AI_API_KEY";}
+      {name = "auto"; model = "openai/glm-4.7-flash"; key = "ZAI_API_KEY"; apiBase = "https://api.z.ai/api/paas/v4";}
+      {name = "auto"; model = "openai/mercury-3"; key = "INCEPTION_API_KEY"; apiBase = "https://api.inceptionlabs.ai/v1";}
+      {name = "auto"; model = "openrouter/liquid/lfm-3-1.7b:free"; key = "OPENROUTER_API_KEY";}
+
+      # auto-fast: low-latency pool.
+      {name = "auto-fast"; model = "groq/openai/gpt-oss-20b"; key = "GROQ_API_KEY";}
+      {name = "auto-fast"; model = "mistral/ministral-8b-latest"; key = "MISTRAL_API_KEY";}
+      {name = "auto-fast"; model = "gemini/gemini-2.0-flash"; key = "GEMINI_API_KEY";}
+      {name = "auto-fast"; model = "cerebras/llama3-70b-instruct"; key = "CEREBRAS_API_KEY";}
+      {name = "auto-fast"; model = "openai/mercury-3"; key = "INCEPTION_API_KEY"; apiBase = "https://api.inceptionlabs.ai/v1";}
+
+      # auto-code: coding pool.
+      {name = "auto-code"; model = "mistral/codestral-latest"; key = "MISTRAL_API_KEY";}
+      {name = "auto-code"; model = "groq/openai/gpt-oss-120b"; key = "GROQ_API_KEY";}
+      {name = "auto-code"; model = "openai/gpt-4o-mini"; key = "OPENAI_API_KEY";}
+      {name = "auto-code"; model = "together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo"; key = "TOGETHERAI_API_KEY";}
+      {name = "auto-code"; model = "openai/glm-4.7-flash"; key = "ZAI_API_KEY"; apiBase = "https://api.z.ai/api/paas/v4";}
+
+      # auto-reasoning: stronger pool.
+      {name = "auto-reasoning"; model = "groq/openai/gpt-oss-120b"; key = "GROQ_API_KEY";}
+      {name = "auto-reasoning"; model = "openai/gpt-4o-mini"; key = "OPENAI_API_KEY";}
+      {name = "auto-reasoning"; model = "xai/grok-2-1212"; key = "XAI_API_KEY";}
+      {name = "auto-reasoning"; model = "deepseek/deepseek-chat"; key = "DEEPSEEK_API_KEY";}
+    ];
+
+    # Plain strings keep their exact indentation; an indented Nix string would
+    # strip it and only indent the first interpolated line.
+    renderDeployment = {name, model, key, apiBase ? null, timeout ? 30}:
+      "  - model_name: ${name}\n    litellm_params:\n      model: ${model}\n      api_key: os.environ/${key}\n" +
+      (if apiBase != null then "      api_base: ${apiBase}\n" else "") +
+      "      timeout: ${toString timeout}\n";
+
     configFile = pkgs.writeText "litellm-config.yaml" ''
       model_list:
         # Names used by the OpenBot LiteLLM provider (auto / auto-local).
-        - model_name: auto
-          litellm_params:
-            model: groq/openai/gpt-oss-20b
-            api_key: os.environ/GROQ_API_KEY
-            timeout: 60
         - model_name: auto-local
           litellm_params:
             model: ollama/qwen2.5:1.5b
@@ -49,45 +136,32 @@
             api_base: http://127.0.0.1:11434
             num_ctx: 4096
             timeout: 60
-        - model_name: cloud-groq
-          litellm_params:
-            model: groq/openai/gpt-oss-20b
-            api_key: os.environ/GROQ_API_KEY
-        - model_name: cloud-openrouter
-          litellm_params:
-            model: openrouter/liquid/lfm-3-1.7b:free
-            api_key: os.environ/OPENROUTER_API_KEY
-        - model_name: cloud-groq-big
-          litellm_params:
-            model: groq/openai/gpt-oss-120b
-            api_key: os.environ/GROQ_API_KEY
-        - model_name: cloud-mistral
-          litellm_params:
-            model: mistral/mistral-small-latest
-            api_key: os.environ/MISTRAL_API_KEY
-        - model_name: cloud-mistral-mini
-          litellm_params:
-            model: mistral/ministral-8b-latest
-            api_key: os.environ/MISTRAL_API_KEY
-        - model_name: cloud-code
-          litellm_params:
-            model: mistral/codestral-latest
-            api_key: os.environ/MISTRAL_API_KEY
-        - model_name: cloud-nemotron
-          litellm_params:
-            model: openrouter/nvidia/nemotron-3.5-lightning:free
-            api_key: os.environ/OPENROUTER_API_KEY
-        - model_name: cloud-gemma
-          litellm_params:
-            model: openrouter/google/gemma-4-31b-it:free
-            api_key: os.environ/OPENROUTER_API_KEY
-        - model_name: cloud-free
-          litellm_params:
-            model: openrouter/openrouter/free
-            api_key: os.environ/OPENROUTER_API_KEY
+
+        # Cloud deployments with user-owned keys. Missing keys fail once and
+        # are cooled down by router_settings instead of blocking the next call.
+      ${lib.concatStringsSep "" (map renderDeployment cloudModels)}
+
+        # Harness-facing auto groups. Adding an entry here automatically adds
+        # another cloud fallback for every alias.
+      ${lib.concatStringsSep "" (map renderDeployment autoModels)}
 
       general_settings:
         master_key: os.environ/LITELLM_MASTER_KEY
+
+      router_settings:
+        routing_strategy: simple-shuffle
+        num_retries: 0
+        max_fallbacks: 2
+        timeout: 60
+        allowed_fails: 1
+        cooldown_time: 300
+        retry_policy:
+          AuthenticationErrorRetries: 0
+          BadRequestErrorRetries: 0
+          RateLimitErrorRetries: 1
+          TimeoutErrorRetries: 0
+          InternalServerErrorRetries: 1
+          ContentPolicyViolationErrorRetries: 0
 
       litellm_settings:
         drop_params: true
@@ -96,25 +170,39 @@
         # such as Groq and Mistral reject them. See the mounted hook below.
         callbacks: ["litellm_sanitize.StripReasoningContent"]
         num_retries: 0
-        max_fallbacks: 2
         request_timeout: 90
+        default_fallbacks: ["auto"]
         fallbacks:
-          - auto: ["cloud-mistral", "local-general"]
+          - auto: ["auto-local"]
           - auto-local: ["local-code"]
+          - auto-fast: ["auto", "auto-local"]
+          - auto-code: ["auto", "auto-local"]
+          - auto-reasoning: ["auto", "auto-local"]
           - local-general: ["local-code"]
           - local-code: []
           - local-medium: ["local-general", "local-code"]
           - local-uncensored: ["local-dolphin", "local-general"]
           - local-dolphin: ["local-general", "local-code"]
-          - cloud-groq: ["cloud-mistral", "local-general"]
-          - cloud-groq-big: ["cloud-groq", "cloud-mistral", "local-general"]
-          - cloud-mistral: ["cloud-groq", "local-general"]
-          - cloud-mistral-mini: ["cloud-mistral", "local-general"]
-          - cloud-code: ["cloud-mistral", "local-code"]
-          - cloud-openrouter: ["cloud-mistral-mini", "local-general"]
-          - cloud-nemotron: ["cloud-mistral-mini", "local-general"]
-          - cloud-gemma: ["cloud-mistral-mini", "local-general"]
-          - cloud-free: ["cloud-mistral-mini", "local-general"]
+          - cloud-groq: ["auto", "local-general"]
+          - cloud-groq-big: ["auto", "local-general"]
+          - cloud-mistral: ["auto", "local-general"]
+          - cloud-mistral-mini: ["auto", "local-general"]
+          - cloud-code: ["auto-code", "local-code"]
+          - cloud-openrouter: ["auto", "local-general"]
+          - cloud-nemotron: ["auto", "local-general"]
+          - cloud-gemma: ["auto", "local-general"]
+          - cloud-free: ["auto", "local-general"]
+          - cloud-openai: ["auto", "local-general"]
+          - cloud-anthropic: ["auto", "local-general"]
+          - cloud-gemini: ["auto", "local-general"]
+          - cloud-deepseek: ["auto", "local-general"]
+          - cloud-cohere: ["auto", "local-general"]
+          - cloud-together: ["auto", "local-general"]
+          - cloud-xai: ["auto", "local-general"]
+          - cloud-cerebras: ["auto", "local-general"]
+          - cloud-fireworks: ["auto", "local-general"]
+          - cloud-zai: ["auto", "local-general"]
+          - cloud-inception: ["auto", "local-general"]
     '';
 
     # Injected as a LiteLLM proxy callback. Some clients (Pi, OpenCode) replay
@@ -189,7 +277,8 @@
       requires = ["ollama.service"];
       # Secrets live in /etc/litellm.env (root-owned, mode 0600, not in the Nix
       # store). This preStart only ensures the file exists, has a master key, and
-      # declares the expected cloud key names; it never overwrites existing values.
+      # declares every cloud key used by cloudModels/autoModels; it never
+      # overwrites existing values. Fill in the keys you actually own there.
       preStart = lib.mkBefore ''
         env=/etc/litellm.env
         if [ ! -e "$env" ]; then
@@ -200,7 +289,7 @@
           ${pkgs.coreutils}/bin/printf 'LITELLM_MASTER_KEY=sk-%s\n' \
             "$(${pkgs.openssl}/bin/openssl rand -hex 32)" >> "$env"
         fi
-        for k in GROQ_API_KEY OPENROUTER_API_KEY MISTRAL_API_KEY; do
+        for k in ${lib.concatStringsSep " " cloudCredentials}; do
           if ! ${pkgs.gnugrep}/bin/grep -q "^''${k}=" "$env"; then
             ${pkgs.coreutils}/bin/printf '%s=\n' "$k" >> "$env"
           fi
