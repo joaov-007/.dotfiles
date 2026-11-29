@@ -454,6 +454,16 @@
                           message.pop("thinking_blocks", None)
               return data
 
+          async def async_post_call_success_hook(
+              self, data, user_api_key_dict, response
+          ):
+              return response
+
+          async def async_post_call_failure_hook(
+              self, request_data, original_exception, user_api_key_dict
+          ):
+              pass
+
       # The config loader fetches this attribute and registers it as the
       # callback; registering the class itself makes instance hooks such as
       # async_post_call_success_hook fail with a missing 'self' argument.
