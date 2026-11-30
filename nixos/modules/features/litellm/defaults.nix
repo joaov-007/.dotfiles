@@ -22,32 +22,33 @@
       "ZAI_API_KEY"
       "INCEPTION_API_KEY"
       "FREE_LLM_API_KEY"
-      "OMNIRROUTE_API_KEY"
       "OPENCODE_API_KEY"
     ];
 
-    # One local free-tier upstream, reused by every alias. order=1 plus an
-    # immediate cooldown makes it a lazy first hop: LiteLLM uses it until it
-    # actually fails, then moves to the next order level instead of retrying
-    # and burning the same free quota. Public references:
+    # Routing tiers:
+    #   1. FreeLLMAPI router on loopback (:3001), one unified key.
+    #   2. User-owned subscription/cloud keys.
+    #   3. Ollama on loopback (:11434), terminal fallback.
+    #
+    # OmniRoute (:3000) stays installed but intentionally unwired. It has no
+    # configured provider key and has not passed an independent completion
+    # test, so it must not receive production traffic yet. To enable it later:
+    # add OMNIRROUTE_API_KEY to cloudCredentials, add an order=1 deployment
+    # named cloud-omniroute with apiBase http://127.0.0.1:3000/v1, then run the
+    # isolated test in multi-gateway-llm-architecture.md section 7 first.
+    #
+    # order=1 plus an immediate cooldown makes the free tier a lazy first hop:
+    # LiteLLM uses it until it actually fails, then moves to order=2 instead of
+    # retrying and burning the same free quota. Public references:
     # https://docs.litellm.ai/docs/routing (Deployment Ordering / Cooldowns)
     # https://docs.litellm.ai/docs/proxy/reliability (Fallbacks)
     freeRouter = {
       name = "cloud-free-llm";
       model = "openai/auto";
-      key = "OMNIRROUTE_API_KEY";
-      apiBase = "http://127.0.0.1:3000/v1";
-      timeout = 20;
-      allowedFails = 0;
-      cooldown = 300;
-    };
-
-    freeLlmRouter = {
-      name = "cloud-free-llmapi";
-      model = "openai/auto";
       key = "FREE_LLM_API_KEY";
       apiBase = "http://127.0.0.1:3001/v1";
-      timeout = 20;
+      timeout = 30;
+      order = 1;
       allowedFails = 0;
       cooldown = 300;
     };
@@ -157,10 +158,8 @@
         key = "INCEPTION_API_KEY";
         apiBase = "https://api.inceptionlabs.ai/v1";
       }
-      # Free-LLM Router (local, aggregates free providers).
+      # FreeLLMAPI router (local, aggregates free providers).
       freeRouter
-      # FreeLLMAPI (local, aggregates free providers).
-      freeLlmRouter
       # OpenCode Go subscription models (paid tier).
       {
         name = "cloud-opencode-go";
@@ -275,7 +274,6 @@
         key = "OPENROUTER_API_KEY";
       }
       (freeRouter // {name = "auto";})
-      (freeLlmRouter // {name = "auto";})
       {
         name = "auto";
         model = "openai/claude-haiku-5-5";
@@ -400,10 +398,7 @@
       renderDeployment (
         args
         // {
-          order =
-            if args.key == "OMNIRROUTE_API_KEY" || args.key == "FREE_LLM_API_KEY"
-            then 1
-            else 2;
+          order = args.order or 2;
         }
       );
 
@@ -493,13 +488,13 @@
         # these fallbacks add the local terminal steps.
         default_fallbacks: ["auto"]
         fallbacks:
-          - cloud-free-llm: ["auto", "auto-local", "local-code"]
+          - cloud-free-llm: ["auto-local", "local-code"]
           - auto: ["auto-local", "local-code"]
           - auto-local: ["local-code"]
-          - auto-fast: ["auto", "auto-local", "local-code"]
-          - auto-code: ["auto", "auto-local", "local-code"]
-          - auto-reasoning: ["auto", "auto-local", "local-code"]
-          - large-context: ["auto", "auto-local"]
+          - auto-fast: ["auto-local", "local-code"]
+          - auto-code: ["local-code", "auto-local"]
+          - auto-reasoning: ["auto-local", "local-code"]
+          - large-context: ["local-medium"]
           - local-general: ["local-code"]
           - local-code: []
           - local-medium: ["local-general", "local-code"]
@@ -527,7 +522,7 @@
           - cloud-inception: ["auto", "local-general"]
         # Blocked content is not retried on the same free provider; go local.
         content_policy_fallbacks:
-          - cloud-free-llm: ["local-dolphin", "auto"]
+          - cloud-free-llm: ["local-dolphin"]
           - auto: ["local-dolphin"]
           - auto-fast: ["local-dolphin"]
           - auto-code: ["local-dolphin"]
