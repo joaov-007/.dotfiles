@@ -124,11 +124,6 @@
         key = "ANTHROPIC_API_KEY";
       }
       {
-        name = "cloud-gemini";
-        model = "gemini/gemini-2.0-flash";
-        key = "GEMINI_API_KEY";
-      }
-      {
         name = "cloud-deepseek";
         model = "deepseek/deepseek-chat";
         key = "DEEPSEEK_API_KEY";
@@ -365,7 +360,6 @@
       "cloud-free"
       "cloud-openai"
       "cloud-anthropic"
-      "cloud-gemini"
       "cloud-deepseek"
       "cloud-cohere"
       "cloud-together"
@@ -469,38 +463,38 @@
           litellm_params:
             model: ollama_chat/qwen2.5:1.5b
             api_base: http://127.0.0.1:11434
-            num_ctx: 4096
+            num_ctx: 32768
             timeout: 60
         - model_name: local-general
           litellm_params:
             model: ollama_chat/qwen2.5:1.5b
             api_base: http://127.0.0.1:11434
-            num_ctx: 4096
+            num_ctx: 32768
             timeout: 60
         - model_name: local-code
           litellm_params:
             model: ollama_chat/qwen2.5-coder:1.5b
             api_base: http://127.0.0.1:11434
-            num_ctx: 4096
+            num_ctx: 32768
             timeout: 60
         - model_name: local-medium
           litellm_params:
             model: ollama_chat/qwen3:8b
             api_base: http://127.0.0.1:11434
-            num_ctx: 4096
+            num_ctx: 32768
             think: false
             timeout: 60
         - model_name: local-uncensored
           litellm_params:
             model: ollama_chat/hf.co/mradermacher/Qwen2.5-3B-Instruct-abliterated-GGUF:Q4_K_M
             api_base: http://127.0.0.1:11434
-            num_ctx: 4096
+            num_ctx: 32768
             timeout: 60
         - model_name: local-dolphin
           litellm_params:
             model: ollama_chat/hf.co/bartowski/Dolphin3.0-Llama3.2-3B-GGUF:Q4_K_M
             api_base: http://127.0.0.1:11434
-            num_ctx: 4096
+            num_ctx: 32768
             timeout: 60
 
         # Cloud deployments with user-owned keys. Missing keys fail once and
