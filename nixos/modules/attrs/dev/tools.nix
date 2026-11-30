@@ -32,7 +32,7 @@
       pandoc
 
       # Formatters
-      nixfmt-rfc-style
+      nixfmt
       shfmt
       prettier
       ruff
