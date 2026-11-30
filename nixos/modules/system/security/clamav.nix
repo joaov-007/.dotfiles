@@ -22,35 +22,35 @@
         User = "joaov";
       };
       script = ''
-        set -eu
+                set -eu
 
-        uid="$(${pkgs.coreutils}/bin/id -u joaov)"
-        export DBUS_SESSION_BUS_ADDRESS="''${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$uid/bus}"
-        export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$uid}"
+                uid="$(${pkgs.coreutils}/bin/id -u joaov)"
+                export DBUS_SESSION_BUS_ADDRESS="''${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$uid/bus}"
+                export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$uid}"
 
-        findings="$(${pkgs.systemd}/bin/journalctl -u clamdscan --no-pager -n 80 2>/dev/null \
-          | ${pkgs.gnugrep}/bin/grep -E "FOUND|INFECTED|Eicar" \
-          | ${pkgs.coreutils}/bin/tail -n 6 || true)"
+                findings="$(${pkgs.systemd}/bin/journalctl -u clamdscan --no-pager -n 80 2>/dev/null \
+                  | ${pkgs.gnugrep}/bin/grep -E "FOUND|INFECTED|Eicar" \
+                  | ${pkgs.coreutils}/bin/tail -n 6 || true)"
 
-        if [ -z "$findings" ]; then
-          findings="Nenhuma linha FOUND/INFECTED recente capturada. Verifique: journalctl -u clamdscan -n 80"
-        fi
+                if [ -z "$findings" ]; then
+                  findings="Nenhuma linha FOUND/INFECTED recente capturada. Verifique: journalctl -u clamdscan -n 80"
+                fi
 
-        summary="ClamAV: possível ameaça detectada"
-        body="Arquivos possivelmente infectados foram encontrados durante o scan.
+                summary="ClamAV: possível ameaça detectada"
+                body="Arquivos possivelmente infectados foram encontrados durante o scan.
 
-$findings
+        $findings
 
-Ver detalhes: journalctl -u clamdscan --no-pager -n 80"
+        Ver detalhes: journalctl -u clamdscan --no-pager -n 80"
 
-        ${pkgs.libnotify}/bin/notify-send \
-          --urgency=critical \
-          --icon=security-high \
-          --app-name="ClamAV" \
-          "$summary" \
-          "$body" || true
+                ${pkgs.libnotify}/bin/notify-send \
+                  --urgency=critical \
+                  --icon=security-high \
+                  --app-name="ClamAV" \
+                  "$summary" \
+                  "$body" || true
 
-        ${pkgs.util-linux}/bin/logger -t clamav-notify -- "ClamAV detection notification triggered; findings: $findings" || true
+                ${pkgs.util-linux}/bin/logger -t clamav-notify -- "ClamAV detection notification triggered; findings: $findings" || true
       '';
     };
     systemd.services.clamdscan.onFailure = ["clamav-notify.service"];
