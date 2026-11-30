@@ -46,9 +46,7 @@
       yamllint
       codespell
       actionlint
-      # Unstable hadolint pulls a broken language-docker dependency; use the
-      # known-good stable package from the overlay until upstream fixes it.
-      pkgs.stable.hadolint
+      hadolint
       treefmt
 
       # Secrets / passwords
