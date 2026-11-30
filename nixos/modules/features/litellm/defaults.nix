@@ -22,6 +22,7 @@
       "ZAI_API_KEY"
       "INCEPTION_API_KEY"
       "FREE_LLM_API_KEY"
+      "OMNIRROUTE_API_KEY"
       "OPENCODE_API_KEY"
     ];
 
@@ -34,8 +35,8 @@
     freeRouter = {
       name = "cloud-free-llm";
       model = "openai/auto";
-      key = "FREE_LLM_API_KEY";
-      apiBase = "http://127.0.0.1:4100/v1";
+      key = "OMNIRROUTE_API_KEY";
+      apiBase = "http://127.0.0.1:20128/v1";
       timeout = 20;
       allowedFails = 0;
       cooldown = 300;
@@ -387,7 +388,7 @@
         args
         // {
           order =
-            if args.key == "FREE_LLM_API_KEY"
+            if args.key == "OMNIRROUTE_API_KEY" || args.key == "FREE_LLM_API_KEY"
             then 1
             else 2;
         }
