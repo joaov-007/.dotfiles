@@ -4,9 +4,9 @@
 
     virtualisation.oci-containers.containers.omniroute = {
       image = "ghcr.io/diegosouzapw/omniroute:latest";
-      ports = ["127.0.0.1:20128:20128/tcp"];
+      ports = ["127.0.0.1:3000:3000/tcp"];
       environment = {
-        PORT = "20128";
+        PORT = "3000";
       };
       extraOptions = [
         "--cap-drop=ALL"

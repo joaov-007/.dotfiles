@@ -36,7 +36,7 @@
       name = "cloud-free-llm";
       model = "openai/auto";
       key = "OMNIRROUTE_API_KEY";
-      apiBase = "http://127.0.0.1:20128/v1";
+      apiBase = "http://127.0.0.1:3000/v1";
       timeout = 20;
       allowedFails = 0;
       cooldown = 300;
