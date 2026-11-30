@@ -45,7 +45,6 @@ in {
     }: {
       _module.args.pkgs = import inputs.nixpkgs {
         inherit system;
-        overlays = [self.overlays.stable];
         config.allowUnfreePredicate = pkg:
           builtins.elem (lib.getName pkg) allowedUnfreePackages;
       };
