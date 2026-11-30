@@ -22,6 +22,7 @@
       "ZAI_API_KEY"
       "INCEPTION_API_KEY"
       "FREE_LLM_API_KEY"
+      "OPENCODE_API_KEY"
     ];
 
     # One local free-tier upstream, reused by every alias. order=1 plus an
@@ -147,6 +148,25 @@
       }
       # Free-LLM Router (local, aggregates free providers).
       freeRouter
+      # OpenCode Go subscription models (paid tier).
+      {
+        name = "cloud-opencode-go";
+        model = "openai/claude-haiku-5-5";
+        key = "OPENCODE_API_KEY";
+        apiBase = "https://opencode.ai/inference/openai/v1";
+      }
+      {
+        name = "cloud-opencode-go";
+        model = "openai/deepseek-v4-pro";
+        key = "OPENCODE_API_KEY";
+        apiBase = "https://opencode.ai/inference/openai/v1";
+      }
+      {
+        name = "cloud-opencode-go";
+        model = "openai/gemini-4-argon";
+        key = "OPENCODE_API_KEY";
+        apiBase = "https://opencode.ai/inference/openai/v1";
+      }
     ];
 
     # Long-prompt target used by context_window_fallbacks. It deliberately
@@ -242,6 +262,18 @@
         key = "OPENROUTER_API_KEY";
       }
       (freeRouter // {name = "auto";})
+      {
+        name = "auto";
+        model = "openai/claude-haiku-5-5";
+        key = "OPENCODE_API_KEY";
+        apiBase = "https://opencode.ai/inference/openai/v1";
+      }
+      {
+        name = "auto";
+        model = "openai/deepseek-v4-pro";
+        key = "OPENCODE_API_KEY";
+        apiBase = "https://opencode.ai/inference/openai/v1";
+      }
 
       # auto-fast: low-latency pool.
       {
