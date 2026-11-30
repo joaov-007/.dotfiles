@@ -42,6 +42,16 @@
       cooldown = 300;
     };
 
+    freeLlmRouter = {
+      name = "cloud-free-llmapi";
+      model = "openai/auto";
+      key = "FREE_LLM_API_KEY";
+      apiBase = "http://127.0.0.1:3001/v1";
+      timeout = 20;
+      allowedFails = 0;
+      cooldown = 300;
+    };
+
     cloudModels = [
       {
         name = "cloud-groq";
@@ -149,6 +159,8 @@
       }
       # Free-LLM Router (local, aggregates free providers).
       freeRouter
+      # FreeLLMAPI (local, aggregates free providers).
+      freeLlmRouter
       # OpenCode Go subscription models (paid tier).
       {
         name = "cloud-opencode-go";
@@ -263,6 +275,7 @@
         key = "OPENROUTER_API_KEY";
       }
       (freeRouter // {name = "auto";})
+      (freeLlmRouter // {name = "auto";})
       {
         name = "auto";
         model = "openai/claude-haiku-5-5";
@@ -566,7 +579,7 @@
       strip_reasoning_content = StripReasoningContent()
     '';
   in {
-    imports = [self.modules.nixos.podman];
+    imports = [self.modules.nixos.podman self.modules.nixos.free-llm];
 
     services.ollama = {
       enable = true;
