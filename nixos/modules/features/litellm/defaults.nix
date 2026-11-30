@@ -24,6 +24,22 @@
       "FREE_LLM_API_KEY"
     ];
 
+    # One local free-tier upstream, reused by every alias. order=1 plus an
+    # immediate cooldown makes it a lazy first hop: LiteLLM uses it until it
+    # actually fails, then moves to the next order level instead of retrying
+    # and burning the same free quota. Public references:
+    # https://docs.litellm.ai/docs/routing (Deployment Ordering / Cooldowns)
+    # https://docs.litellm.ai/docs/proxy/reliability (Fallbacks)
+    freeRouter = {
+      name = "cloud-free-llm";
+      model = "openai/auto";
+      key = "FREE_LLM_API_KEY";
+      apiBase = "http://127.0.0.1:4100/v1";
+      timeout = 20;
+      allowedFails = 0;
+      cooldown = 300;
+    };
+
     cloudModels = [
       {
         name = "cloud-groq";
@@ -130,17 +146,37 @@
         apiBase = "https://api.inceptionlabs.ai/v1";
       }
       # Free-LLM Router (local, aggregates free providers).
+      freeRouter
+    ];
+
+    # Long-prompt target used by context_window_fallbacks. It deliberately
+    # excludes the free-tier router so a context error is not retried on the
+    # same upstream that just failed.
+    largeContextModels = [
       {
-        name = "cloud-free-llm";
-        model = "openai/auto";
-        key = "FREE_LLM_API_KEY";
-        apiBase = "http://127.0.0.1:4100/v1";
+        name = "large-context";
+        model = "openai/gpt-4o-mini";
+        key = "OPENAI_API_KEY";
+        order = 1;
+      }
+      {
+        name = "large-context";
+        model = "groq/openai/gpt-oss-120b";
+        key = "GROQ_API_KEY";
+        order = 1;
+      }
+      {
+        name = "large-context";
+        model = "deepseek/deepseek-chat";
+        key = "DEEPSEEK_API_KEY";
+        order = 1;
       }
     ];
 
     # Harness-facing aliases. Each alias is a real LiteLLM model group with
     # multiple deployments, so simple-shuffle rotates/fails over them before
-    # the group fallback is used.
+    # the group fallback is used. `order` makes the free tier lazy: order 1
+    # is tried first, order 2 is used only after order 1 fails or cools down.
     autoModels = [
       # auto: balanced general pool.
       {
@@ -205,12 +241,7 @@
         model = "openrouter/liquid/lfm-3-1.7b:free";
         key = "OPENROUTER_API_KEY";
       }
-      {
-        name = "auto";
-        model = "openai/auto";
-        key = "FREE_LLM_API_KEY";
-        apiBase = "http://127.0.0.1:4100/v1";
-      }
+      (freeRouter // {name = "auto";})
 
       # auto-fast: low-latency pool.
       {
@@ -229,12 +260,7 @@
         key = "INCEPTION_API_KEY";
         apiBase = "https://api.inceptionlabs.ai/v1";
       }
-      {
-        name = "auto-fast";
-        model = "openai/auto";
-        key = "FREE_LLM_API_KEY";
-        apiBase = "http://127.0.0.1:4100/v1";
-      }
+      (freeRouter // {name = "auto-fast";})
 
       # auto-code: coding pool.
       {
@@ -258,12 +284,7 @@
         key = "ZAI_API_KEY";
         apiBase = "https://api.z.ai/api/paas/v4";
       }
-      {
-        name = "auto-code";
-        model = "openai/auto";
-        key = "FREE_LLM_API_KEY";
-        apiBase = "http://127.0.0.1:4100/v1";
-      }
+      (freeRouter // {name = "auto-code";})
 
       # auto-reasoning: stronger pool.
       {
@@ -286,12 +307,7 @@
         model = "deepseek/deepseek-chat";
         key = "DEEPSEEK_API_KEY";
       }
-      {
-        name = "auto-reasoning";
-        model = "openai/auto";
-        key = "FREE_LLM_API_KEY";
-        apiBase = "http://127.0.0.1:4100/v1";
-      }
+      (freeRouter // {name = "auto-reasoning";})
     ];
 
     # Plain strings keep their exact indentation; an indented Nix string would
@@ -302,6 +318,9 @@
       key,
       apiBase ? null,
       timeout ? 30,
+      order ? null,
+      allowedFails ? null,
+      cooldown ? null,
     }:
       "  - model_name: ${name}\n    litellm_params:\n      model: ${model}\n      api_key: os.environ/${key}\n"
       + (
@@ -309,7 +328,38 @@
         then "      api_base: ${apiBase}\n"
         else ""
       )
-      + "      timeout: ${toString timeout}\n";
+      + (
+        if order != null
+        then "      order: ${toString order}\n"
+        else ""
+      )
+      + "      timeout: ${toString timeout}\n"
+      + (
+        if allowedFails != null
+        then
+          "    model_info:\n"
+          + "      allowed_fails: ${toString allowedFails}\n"
+          + (
+            if cooldown != null
+            then "      cooldown_time: ${toString cooldown}\n"
+            else ""
+          )
+        else ""
+      );
+
+    # Alias deployments get an explicit order level. Free-LLM Router is tier
+    # 1; paid/subscription providers are tier 2. Within a tier simple-shuffle
+    # distributes traffic, so the chain is lazy but still balanced.
+    renderAutoDeployment = args:
+      renderDeployment (
+        args
+        // {
+          order =
+            if args.key == "FREE_LLM_API_KEY"
+            then 1
+            else 2;
+        }
+      );
 
     configFile = pkgs.writeText "litellm-config.yaml" ''
       model_list:
@@ -358,24 +408,30 @@
 
         # Harness-facing auto groups. Adding an entry here automatically adds
         # another cloud fallback for every alias.
-      ${lib.concatStringsSep "" (map renderDeployment autoModels)}
+      ${lib.concatStringsSep "" (map renderAutoDeployment autoModels)}
+
+        # Used only by context_window_fallbacks; no free tier here.
+      ${lib.concatStringsSep "" (map renderDeployment largeContextModels)}
 
       general_settings:
         master_key: os.environ/LITELLM_MASTER_KEY
 
       router_settings:
         routing_strategy: simple-shuffle
+        # Zero retries: a failed upstream is cooled down and the chain advances
+        # instead of re-spending the same quota. Order/fallback hops still run.
         num_retries: 0
-        max_fallbacks: 2
+        # Enough hops for free tier -> subscription -> local -> local coder.
+        max_fallbacks: 4
         timeout: 60
         allowed_fails: 1
         cooldown_time: 300
         retry_policy:
           AuthenticationErrorRetries: 0
           BadRequestErrorRetries: 0
-          RateLimitErrorRetries: 1
+          RateLimitErrorRetries: 0
           TimeoutErrorRetries: 0
-          InternalServerErrorRetries: 1
+          InternalServerErrorRetries: 0
           ContentPolicyViolationErrorRetries: 0
 
       litellm_settings:
@@ -386,13 +442,18 @@
         callbacks: ["litellm_sanitize.strip_reasoning_content"]
         num_retries: 0
         request_timeout: 90
+        # Ordered chains from the public LiteLLM docs. `auto*` groups already
+        # contain the lazy order=1 free tier and order=2 subscription tier;
+        # these fallbacks add the local terminal steps.
         default_fallbacks: ["auto"]
         fallbacks:
-          - auto: ["auto-local"]
+          - cloud-free-llm: ["auto", "auto-local", "local-code"]
+          - auto: ["auto-local", "local-code"]
           - auto-local: ["local-code"]
-          - auto-fast: ["auto", "auto-local"]
-          - auto-code: ["auto", "auto-local"]
-          - auto-reasoning: ["auto", "auto-local"]
+          - auto-fast: ["auto", "auto-local", "local-code"]
+          - auto-code: ["auto", "auto-local", "local-code"]
+          - auto-reasoning: ["auto", "auto-local", "local-code"]
+          - large-context: ["auto", "auto-local"]
           - local-general: ["local-code"]
           - local-code: []
           - local-medium: ["local-general", "local-code"]
@@ -418,6 +479,23 @@
           - cloud-fireworks: ["auto", "local-general"]
           - cloud-zai: ["auto", "local-general"]
           - cloud-inception: ["auto", "local-general"]
+        # Blocked content is not retried on the same free provider; go local.
+        content_policy_fallbacks:
+          - cloud-free-llm: ["local-dolphin", "auto"]
+          - auto: ["local-dolphin"]
+          - auto-fast: ["local-dolphin"]
+          - auto-code: ["local-dolphin"]
+          - auto-reasoning: ["local-dolphin"]
+          - local-dolphin: ["local-general"]
+        # Context errors skip the free tier and use paid large-context models
+        # first; the local model is only a terminal attempt.
+        context_window_fallbacks:
+          - cloud-free-llm: ["large-context", "local-medium"]
+          - auto: ["large-context", "local-medium"]
+          - auto-fast: ["large-context", "local-medium"]
+          - auto-code: ["large-context", "local-medium"]
+          - auto-reasoning: ["large-context", "local-medium"]
+          - large-context: ["local-medium"]
     '';
 
     # Injected as a LiteLLM proxy callback. Some clients (Pi, OpenCode) replay
@@ -506,24 +584,44 @@
       after = ["ollama.service"];
       requires = ["ollama.service"];
       # Secrets live in /etc/litellm.env (root-owned, mode 0600, not in the Nix
-      # store). This preStart only ensures the file exists, has a master key, and
-      # declares every cloud key used by cloudModels/autoModels; it never
-      # overwrites existing values. Fill in the keys you actually own there.
+      # store). This preStart declares every key used by cloudModels/autoModels
+      # and fills only empty entries from the user's ~/.env. It never prints a
+      # value and never overwrites a key that is already set.
       preStart = lib.mkBefore ''
         env=/etc/litellm.env
+        source_env=/home/joaov/.env
+        keys='LITELLM_MASTER_KEY ${lib.concatStringsSep " " cloudCredentials}'
         if [ ! -e "$env" ]; then
           ${pkgs.coreutils}/bin/touch "$env"
         fi
         ${pkgs.coreutils}/bin/chmod 0600 "$env"
-        if ! ${pkgs.gnugrep}/bin/grep -q '^LITELLM_MASTER_KEY=' "$env"; then
-          ${pkgs.coreutils}/bin/printf 'LITELLM_MASTER_KEY=sk-%s\n' \
-            "$(${pkgs.openssl}/bin/openssl rand -hex 32)" >> "$env"
-        fi
-        for k in ${lib.concatStringsSep " " cloudCredentials}; do
+        for k in $keys; do
           if ! ${pkgs.gnugrep}/bin/grep -q "^''${k}=" "$env"; then
             ${pkgs.coreutils}/bin/printf '%s=\n' "$k" >> "$env"
           fi
         done
+        # Fill empty values from ~/.env via ENVIRON so secrets never appear in
+        # an argv list that other users could see in `ps`.
+        if [ -r "$source_env" ]; then
+          for k in $keys; do
+            if ${pkgs.gnugrep}/bin/grep -q "^''${k}=$" "$env"; then
+              value="$(${pkgs.gnugrep}/bin/grep "^''${k}=" "$source_env" | ${pkgs.coreutils}/bin/head -n 1 | ${pkgs.coreutils}/bin/cut -d= -f2-)"
+              if [ -n "$value" ]; then
+                VAL="$value" ${pkgs.gawk}/bin/awk -v key="$k" \
+                  '$0 == key "=" { print key "=" ENVIRON["VAL"]; next } { print }' \
+                  "$env" > "$env.tmp" && ${pkgs.coreutils}/bin/mv "$env.tmp" "$env"
+                ${pkgs.coreutils}/bin/chmod 0600 "$env"
+              fi
+            fi
+          done
+        fi
+        # Only generate a master key if ~/.env did not provide one.
+        if ! ${pkgs.gnugrep}/bin/grep -q '^LITELLM_MASTER_KEY=..' "$env"; then
+          VAL="sk-$(${pkgs.openssl}/bin/openssl rand -hex 32)" ${pkgs.gawk}/bin/awk \
+            '$0 ~ /^LITELLM_MASTER_KEY=/ { print "LITELLM_MASTER_KEY=" ENVIRON["VAL"]; next } { print }' \
+            "$env" > "$env.tmp" && ${pkgs.coreutils}/bin/mv "$env.tmp" "$env"
+          ${pkgs.coreutils}/bin/chmod 0600 "$env"
+        fi
       '';
     };
 
