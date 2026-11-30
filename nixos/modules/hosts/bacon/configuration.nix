@@ -63,7 +63,6 @@
     nixpkgs.overlays = [
       inputs.nur.overlays.default
       inputs.neovim-nightly.overlays.default
-      self.overlays.stable
     ];
 
     services.openssh.enable = lib.mkForce false;

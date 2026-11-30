@@ -3,8 +3,6 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
-    nixos-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
-
     # chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
 
     preservation.url = "github:nix-community/preservation";
