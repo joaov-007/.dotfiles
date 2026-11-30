@@ -46,7 +46,6 @@
       yamllint
       codespell
       actionlint
-      hadolint
       treefmt
 
       # Secrets / passwords
