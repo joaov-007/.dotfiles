@@ -17,6 +17,7 @@
       nixIndexDatabase
       litellm
       tor
+      omniroute
       doas
     ];
   };
