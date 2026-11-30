@@ -467,38 +467,38 @@
         # Names used by the OpenBot LiteLLM provider (auto / auto-local).
         - model_name: auto-local
           litellm_params:
-            model: ollama/qwen2.5:1.5b
+            model: ollama_chat/qwen2.5:1.5b
             api_base: http://127.0.0.1:11434
             num_ctx: 4096
             timeout: 60
         - model_name: local-general
           litellm_params:
-            model: ollama/qwen2.5:1.5b
+            model: ollama_chat/qwen2.5:1.5b
             api_base: http://127.0.0.1:11434
             num_ctx: 4096
             timeout: 60
         - model_name: local-code
           litellm_params:
-            model: ollama/qwen2.5-coder:1.5b
+            model: ollama_chat/qwen2.5-coder:1.5b
             api_base: http://127.0.0.1:11434
             num_ctx: 4096
             timeout: 60
         - model_name: local-medium
           litellm_params:
-            model: ollama/qwen3:8b
+            model: ollama_chat/qwen3:8b
             api_base: http://127.0.0.1:11434
             num_ctx: 4096
             think: false
             timeout: 60
         - model_name: local-uncensored
           litellm_params:
-            model: ollama/hf.co/mradermacher/Qwen2.5-3B-Instruct-abliterated-GGUF:Q4_K_M
+            model: ollama_chat/hf.co/mradermacher/Qwen2.5-3B-Instruct-abliterated-GGUF:Q4_K_M
             api_base: http://127.0.0.1:11434
             num_ctx: 4096
             timeout: 60
         - model_name: local-dolphin
           litellm_params:
-            model: ollama/hf.co/bartowski/Dolphin3.0-Llama3.2-3B-GGUF:Q4_K_M
+            model: ollama_chat/hf.co/bartowski/Dolphin3.0-Llama3.2-3B-GGUF:Q4_K_M
             api_base: http://127.0.0.1:11434
             num_ctx: 4096
             timeout: 60
