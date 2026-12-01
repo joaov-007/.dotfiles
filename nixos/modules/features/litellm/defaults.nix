@@ -35,13 +35,7 @@
     # :3001 FreeLLMAPI) were dropped on 2026-12-01: :4100 has no service at all
     # and :3001 kept rejecting LiteLLM's key, and the user asked for local to
     # be preferred instead.
-    #
-    # OmniRoute (:3000) is not imported or wired. It has no configured provider
-    # key and has not passed an independent completion test, so it must not
-    # receive production traffic yet. To enable it later: re-add the host
-    # import, add OMNIRROUTE_API_KEY to cloudCredentials, add an order=1
-    # deployment named cloud-omniroute with apiBase http://127.0.0.1:3000/v1,
-    # then run the isolated test in multi-gateway-llm-architecture.md 7 first.
+
     #
     # https://docs.litellm.ai/docs/routing (Deployment Ordering / Cooldowns)
     # https://docs.litellm.ai/docs/proxy/reliability (Fallbacks)
