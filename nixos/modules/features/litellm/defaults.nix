@@ -373,6 +373,9 @@
       "cloud-opencode-go-gemini"
       "cloud-free-llm"
       "cloud-free-llmapi"
+      "cloud-pollinations"
+      "cloud-llm7"
+      "cloud-kilo-nemotron"
     ];
 
     localFallbackChain = ["auto-local" "local-code"];
@@ -496,6 +499,28 @@
             api_base: http://127.0.0.1:11434
             num_ctx: 32768
             timeout: 60
+
+        # Keyless providers (no API key required). Tested 2026-12-01:
+        # Pollinations 100% success, LLM7 works with dummy key,
+        # Kilo works with empty Bearer. Order 3 (free tier).
+        - model_name: cloud-pollinations
+          litellm_params:
+            model: openai/openai-fast
+            api_base: https://text.pollinations.ai/openai
+            api_key: sk-no-key
+            timeout: 30
+        - model_name: cloud-llm7
+          litellm_params:
+            model: openai/default
+            api_base: https://api.llm7.io/v1
+            api_key: sk-no-key
+            timeout: 30
+        - model_name: cloud-kilo-nemotron
+          litellm_params:
+            model: openai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+            api_base: https://api.kilo.ai/api/gateway/v1
+            api_key: ""
+            timeout: 30
 
         # Cloud deployments with user-owned keys. Missing keys fail once and
         # are cooled down by router_settings instead of blocking the next call.
