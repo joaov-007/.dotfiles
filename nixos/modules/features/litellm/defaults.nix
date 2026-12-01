@@ -513,9 +513,10 @@
 
       router_settings:
         routing_strategy: simple-shuffle
-        # Zero retries: a failed upstream is cooled down and the chain advances
-        # instead of re-spending the same quota. Order/fallback hops still run.
-        num_retries: 0
+        # One retry with exponential backoff for transient failures; non-transient
+        # errors stay at 0 retries via retry_policy. Fallback hops still run.
+        num_retries: 1
+        retry_after: 1
         # The alias fallback chain has 23 cloud groups plus two local models.
         # Allow the whole chain; the old value of 4 truncated it.
         max_fallbacks: 30
@@ -525,9 +526,9 @@
         retry_policy:
           AuthenticationErrorRetries: 0
           BadRequestErrorRetries: 0
-          RateLimitErrorRetries: 0
-          TimeoutErrorRetries: 0
-          InternalServerErrorRetries: 0
+          RateLimitErrorRetries: 1
+          TimeoutErrorRetries: 1
+          InternalServerErrorRetries: 1
           ContentPolicyViolationErrorRetries: 0
 
       litellm_settings:
@@ -536,7 +537,7 @@
         # Pi/OpenCode replay reasoning fields in assistant messages; providers
         # such as Groq and Mistral reject them. See the mounted hook below.
         callbacks: ["litellm_sanitize.strip_reasoning_content"]
-        num_retries: 0
+        num_retries: 1
         request_timeout: 90
         default_fallbacks: ["auto"]
         fallbacks:
@@ -624,11 +625,11 @@
         "hf.co/bartowski/Dolphin3.0-Llama3.2-3B-GGUF:Q4_K_M"
       ];
       environmentVariables = {
-        OLLAMA_MAX_LOADED_MODELS = "1";
+        # Keep two small models hot to reduce reload latency while staying
+        # within the 4 CPU / 7.5 GiB host budget.
+        OLLAMA_MAX_LOADED_MODELS = "2";
         OLLAMA_NUM_PARALLEL = "1";
-        # Reloading a model per request is the main source of the 60-120s
-        # timeouts on this 4 CPU / 7.5 GiB host.
-        OLLAMA_KEEP_ALIVE = "30m";
+        OLLAMA_KEEP_ALIVE = "60m";
         OLLAMA_CONTEXT_LENGTH = "4096";
       };
     };
@@ -644,6 +645,8 @@
           "127.0.0.1"
           "--port"
           "4000"
+          "--metrics-port"
+          "9090"
         ];
         volumes = [
           "${configFile}:/etc/litellm/config.yaml:ro"
