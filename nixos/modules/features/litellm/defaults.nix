@@ -692,8 +692,6 @@
           "127.0.0.1"
           "--port"
           "4000"
-          "--prometheus_metrics_port"
-          "9090"
         ];
         volumes = [
           "${configFile}:/etc/litellm/config.yaml:ro"
