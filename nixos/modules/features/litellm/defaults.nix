@@ -170,6 +170,16 @@
       # Free-LLM Router and FreeLLMAPI (local free-tier aggregators).
       freeRouter
       freeLlmApi
+      {
+        name = "cloud-freellm";
+        model = "openai/auto";
+        key = "FREELLMAPI_API_KEY";
+        apiBase = "http://127.0.0.1:3001/v1";
+        timeout = 30;
+        order = 3;
+        allowedFails = 0;
+        cooldown = 300;
+      }
       # OpenCode Go subscription models (paid tier).
       {
         name = "cloud-opencode-go-haiku";
@@ -373,6 +383,7 @@
       "cloud-opencode-go-gemini"
       "cloud-free-llm"
       "cloud-free-llmapi"
+      "cloud-freellm"
       "cloud-pollinations"
       "cloud-llm7"
       "cloud-kilo-nemotron"
@@ -538,10 +549,10 @@
 
       router_settings:
         routing_strategy: simple-shuffle
-        # One retry with exponential backoff for transient failures; non-transient
+        # Retries with exponential backoff for transient failures; non-transient
         # errors stay at 0 retries via retry_policy. Fallback hops still run.
-        num_retries: 1
-        retry_after: 1
+        num_retries: 3
+        retry_after: 5
         # The alias fallback chain has 23 cloud groups plus two local models.
         # Allow the whole chain; the old value of 4 truncated it.
         max_fallbacks: 30
@@ -551,9 +562,9 @@
         retry_policy:
           AuthenticationErrorRetries: 0
           BadRequestErrorRetries: 0
-          RateLimitErrorRetries: 1
-          TimeoutErrorRetries: 1
-          InternalServerErrorRetries: 1
+          RateLimitErrorRetries: 3
+          TimeoutErrorRetries: 3
+          InternalServerErrorRetries: 3
           ContentPolicyViolationErrorRetries: 0
 
       litellm_settings:
@@ -562,8 +573,9 @@
         # Pi/OpenCode replay reasoning fields in assistant messages; providers
         # such as Groq and Mistral reject them. See the mounted hook below.
         callbacks: ["litellm_sanitize.strip_reasoning_content"]
-        num_retries: 1
+        num_retries: 3
         request_timeout: 90
+        retry_after: 5
         default_fallbacks: ["auto"]
         fallbacks:
           # Harness aliases: every cloud provider first, then the free routers,
@@ -592,8 +604,18 @@
         # Context errors skip the free tier and use paid large-context models
         # first; the local model is only a terminal attempt.
         context_window_fallbacks:
+          - cloud-groq: ["cloud-mistral", "cloud-free", "cloud-freellm", "large-context", "local-medium"]
+          - cloud-groq-big: ["cloud-groq", "cloud-mistral", "cloud-free", "cloud-freellm", "large-context", "local-medium"]
+          - cloud-mistral: ["cloud-groq", "cloud-free", "cloud-freellm", "large-context", "local-medium"]
+          - cloud-mistral-mini: ["cloud-mistral", "cloud-free", "cloud-freellm", "large-context", "local-medium"]
+          - cloud-code: ["cloud-mistral", "cloud-freellm", "large-context", "local-code"]
+          - cloud-openrouter: ["cloud-free", "cloud-freellm", "large-context", "local-medium"]
+          - cloud-nemotron: ["cloud-gemma", "cloud-free", "cloud-freellm", "large-context", "local-medium"]
+          - cloud-gemma: ["cloud-nemotron", "cloud-free", "cloud-freellm", "large-context", "local-medium"]
+          - cloud-free: ["cloud-groq", "cloud-freellm", "large-context", "local-medium"]
           - cloud-free-llm: ["large-context", "local-medium"]
           - cloud-free-llmapi: ["large-context", "local-medium"]
+          - cloud-freellm: ["cloud-groq", "cloud-free", "large-context", "local-medium"]
           - auto: ["large-context", "local-medium"]
           - auto-fast: ["large-context", "local-medium"]
           - auto-code: ["large-context", "local-medium"]
