@@ -692,7 +692,7 @@
           "127.0.0.1"
           "--port"
           "4000"
-          "--metrics-port"
+          "--prometheus_metrics_port"
           "9090"
         ];
         volumes = [
