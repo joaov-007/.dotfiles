@@ -29,10 +29,12 @@
     # Routing tiers inside every alias group:
     #   order 1 = provisioned cloud (Groq, the only working key right now)
     #   order 2 = other cloud/subscription providers (tried when order 1 fails)
-    #   order 3 = free-tier aggregators (:4100 and :3001)
-    #   fallback chain = every cloud group again, then Ollama
-    # Ollama is never an order-1/2/3 pick, so a healthy cloud provider always
-    # wins and local is only the terminal step.
+    #   fallback chain = Ollama first, then every cloud group
+    # Local models are the first fallback, so a request goes to Ollama before
+    # any cloud provider. The free-tier aggregators (:4100 Free-LLM Router and
+    # :3001 FreeLLMAPI) were dropped on 2026-12-01: :4100 has no service at all
+    # and :3001 kept rejecting LiteLLM's key, and the user asked for local to
+    # be preferred instead.
     #
     # OmniRoute (:3000) is not imported or wired. It has no configured provider
     # key and has not passed an independent completion test, so it must not
@@ -41,32 +43,8 @@
     # deployment named cloud-omniroute with apiBase http://127.0.0.1:3000/v1,
     # then run the isolated test in multi-gateway-llm-architecture.md 7 first.
     #
-    # order=3 inside alias groups: the free tier is only reached after both
-    # cloud orders (1 and 2) have been attempted and cooled down.
     # https://docs.litellm.ai/docs/routing (Deployment Ordering / Cooldowns)
     # https://docs.litellm.ai/docs/proxy/reliability (Fallbacks)
-    freeRouter = {
-      name = "cloud-free-llm";
-      model = "openai/auto";
-      key = "FREE_LLM_API_KEY";
-      apiBase = "http://127.0.0.1:4100/v1";
-      timeout = 30;
-      order = 3;
-      allowedFails = 0;
-      cooldown = 300;
-    };
-
-    freeLlmApi = {
-      name = "cloud-free-llmapi";
-      model = "openai/auto";
-      key = "FREELLMAPI_API_KEY";
-      apiBase = "http://127.0.0.1:3001/v1";
-      timeout = 30;
-      order = 3;
-      allowedFails = 0;
-      cooldown = 300;
-    };
-
     cloudModels = [
       {
         name = "cloud-groq";
@@ -167,19 +145,6 @@
         key = "INCEPTION_API_KEY";
         apiBase = "https://api.inceptionlabs.ai/v1";
       }
-      # Free-LLM Router and FreeLLMAPI (local free-tier aggregators).
-      freeRouter
-      freeLlmApi
-      {
-        name = "cloud-freellm";
-        model = "openai/auto";
-        key = "FREELLMAPI_API_KEY";
-        apiBase = "http://127.0.0.1:3001/v1";
-        timeout = 30;
-        order = 3;
-        allowedFails = 0;
-        cooldown = 300;
-      }
       # OpenCode Go subscription models (paid tier).
       {
         name = "cloud-opencode-go-haiku";
@@ -201,9 +166,8 @@
       }
     ];
 
-    # Long-prompt target used by context_window_fallbacks. It deliberately
-    # excludes the free-tier router so a context error is not retried on the
-    # same upstream that just failed. Groq is order 1 because it is the only
+    # Long-prompt target used by context_window_fallbacks. Groq is order 1
+    # because it is the only
     # large-context provider currently provisioned; the others are order 2 so
     # they cannot win the shuffle while their keys are empty.
     largeContextModels = [
@@ -229,14 +193,14 @@
 
     # Harness-facing aliases. Each alias is a real LiteLLM model group with
     # multiple deployments, so simple-shuffle rotates/fails over them before
-    # the group fallback is used. Groq is order 1, the other provisioned cloud
-    # providers are order 2, and the free-tier routers are order 3. Ollama is
-    # not in the group at all -- it is reached through the fallback chain.
+    # the group fallback is used. Groq is order 1 and the other provisioned
+    # cloud providers are order 2. Ollama is not in the group at all -- it is
+    # reached through the fallback chain, which now puts it first.
     #
     # Only providers whose key is actually populated in ~/.env belong in these
     # groups. Keyless providers stay available as their own cloud-* grouping
-    # and in the fallback chain, so they are still tried before local Ollama
-    # but cannot poison the first-pick shuffle with guaranteed auth failures.
+    # and in the fallback chain, but cannot poison the first-pick shuffle with
+    # guaranteed auth failures.
     autoModels = [
       # auto: balanced general pool.
       {
@@ -275,8 +239,6 @@
         apiBase = "https://opencode.ai/inference/openai/v1";
         order = 2;
       }
-      (freeRouter // {name = "auto";})
-      (freeLlmApi // {name = "auto";})
 
       # auto-fast: low-latency pool.
       {
@@ -295,8 +257,6 @@
         key = "MISTRAL_API_KEY";
         order = 2;
       }
-      (freeRouter // {name = "auto-fast";})
-      (freeLlmApi // {name = "auto-fast";})
 
       # auto-code: coding pool.
       {
@@ -317,8 +277,6 @@
         apiBase = "https://opencode.ai/inference/openai/v1";
         order = 2;
       }
-      (freeRouter // {name = "auto-code";})
-      (freeLlmApi // {name = "auto-code";})
 
       # auto-reasoning: stronger pool.
       {
@@ -346,14 +304,11 @@
         apiBase = "https://opencode.ai/inference/openai/v1";
         order = 2;
       }
-      (freeRouter // {name = "auto-reasoning";})
-      (freeLlmApi // {name = "auto-reasoning";})
     ];
 
-    # Explicit degradation chain used by every harness alias. AI providers
-    # come first (Groq, Mistral, OpenRouter, subscription models), then the
-    # local free-tier aggregators, then the remaining cloud providers for
-    # whenever their keys are filled in, and finally Ollama.
+    # Explicit degradation chain used by every harness alias. Local Ollama is
+    # preferred, so it comes first; the cloud providers follow for when the
+    # local model cannot answer. The free-tier aggregators are gone.
     #
     # It is deliberately a flat list: LiteLLM walks it in order and only then
     # returns an error, so no named cloud group points back at `auto` (that
@@ -381,9 +336,6 @@
       "cloud-opencode-go-haiku"
       "cloud-opencode-go-deepseek"
       "cloud-opencode-go-gemini"
-      "cloud-free-llm"
-      "cloud-free-llmapi"
-      "cloud-freellm"
       "cloud-pollinations"
       "cloud-llm7"
       "cloud-kilo-nemotron"
@@ -391,13 +343,14 @@
 
     localFallbackChain = ["auto-local" "local-code"];
 
-    # `auto-code` keeps the coder model as the first local step;
-    # `auto-reasoning` may use the larger local model before falling back.
+    # Local models come first in every alias chain, so Ollama is used unless
+    # it fails. `auto-code` keeps the coder model as the first local step;
+    # `auto-reasoning` may use the larger local model first.
     aliasFallbacks = {
-      auto = cloudFallbackChain ++ localFallbackChain;
-      auto-fast = cloudFallbackChain ++ localFallbackChain;
-      auto-code = cloudFallbackChain ++ ["local-code" "auto-local"];
-      auto-reasoning = cloudFallbackChain ++ ["auto-local" "local-medium"];
+      auto = localFallbackChain ++ cloudFallbackChain;
+      auto-fast = localFallbackChain ++ cloudFallbackChain;
+      auto-code = ["local-code" "auto-local"] ++ cloudFallbackChain;
+      auto-reasoning = ["auto-local" "local-medium"] ++ cloudFallbackChain;
     };
 
     renderFallback = alias: chain:
@@ -594,8 +547,6 @@
           - local-dolphin: ["local-general", "local-code"]
         # Blocked content is not retried on the same free provider; go local.
         content_policy_fallbacks:
-          - cloud-free-llm: ["local-dolphin"]
-          - cloud-free-llmapi: ["local-dolphin"]
           - auto: ["local-dolphin"]
           - auto-fast: ["local-dolphin"]
           - auto-code: ["local-dolphin"]
@@ -604,18 +555,15 @@
         # Context errors skip the free tier and use paid large-context models
         # first; the local model is only a terminal attempt.
         context_window_fallbacks:
-          - cloud-groq: ["cloud-mistral", "cloud-free", "cloud-freellm", "large-context", "local-medium"]
-          - cloud-groq-big: ["cloud-groq", "cloud-mistral", "cloud-free", "cloud-freellm", "large-context", "local-medium"]
-          - cloud-mistral: ["cloud-groq", "cloud-free", "cloud-freellm", "large-context", "local-medium"]
-          - cloud-mistral-mini: ["cloud-mistral", "cloud-free", "cloud-freellm", "large-context", "local-medium"]
-          - cloud-code: ["cloud-mistral", "cloud-freellm", "large-context", "local-code"]
-          - cloud-openrouter: ["cloud-free", "cloud-freellm", "large-context", "local-medium"]
-          - cloud-nemotron: ["cloud-gemma", "cloud-free", "cloud-freellm", "large-context", "local-medium"]
-          - cloud-gemma: ["cloud-nemotron", "cloud-free", "cloud-freellm", "large-context", "local-medium"]
-          - cloud-free: ["cloud-groq", "cloud-freellm", "large-context", "local-medium"]
-          - cloud-free-llm: ["large-context", "local-medium"]
-          - cloud-free-llmapi: ["large-context", "local-medium"]
-          - cloud-freellm: ["cloud-groq", "cloud-free", "large-context", "local-medium"]
+          - cloud-groq: ["cloud-mistral", "cloud-free", "large-context", "local-medium"]
+          - cloud-groq-big: ["cloud-groq", "cloud-mistral", "cloud-free", "large-context", "local-medium"]
+          - cloud-mistral: ["cloud-groq", "cloud-free", "large-context", "local-medium"]
+          - cloud-mistral-mini: ["cloud-mistral", "cloud-free", "large-context", "local-medium"]
+          - cloud-code: ["cloud-mistral", "large-context", "local-code"]
+          - cloud-openrouter: ["cloud-free", "large-context", "local-medium"]
+          - cloud-nemotron: ["cloud-gemma", "cloud-free", "large-context", "local-medium"]
+          - cloud-gemma: ["cloud-nemotron", "cloud-free", "large-context", "local-medium"]
+          - cloud-free: ["cloud-groq", "large-context", "local-medium"]
           - auto: ["large-context", "local-medium"]
           - auto-fast: ["large-context", "local-medium"]
           - auto-code: ["large-context", "local-medium"]
