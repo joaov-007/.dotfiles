@@ -232,6 +232,54 @@
           "maxTokens": 8192
         },
         {
+          "id": "cloud-pollinations",
+          "name": "Pollinations (keyless, GPT-OSS 20B)",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 32768,
+          "maxTokens": 8192
+        },
+        {
+          "id": "cloud-llm7",
+          "name": "LLM7 (keyless)",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 32768,
+          "maxTokens": 8192
+        },
+        {
+          "id": "cloud-kilo-nemotron",
+          "name": "Kilo Nemotron (keyless)",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 32768,
+          "maxTokens": 8192
+        },
+        {
           "id": "auto",
           "name": "Auto (balanced cloud + local fallback)",
           "reasoning": false,
