@@ -588,16 +588,31 @@
 
     # Loads every credential into the process environment, fails closed if one
     # is missing, then execs LiteLLM. Nothing is written to disk.
+    # Exit 78 (EX_CONFIG) on any credential problem. systemd is told not to
+    # restart on that code (RestartPreventExitStatus below), so a bad key stops
+    # the service instead of looping and hammering providers.
     startScript = pkgs.writeShellScript "litellm-start" ''
       set -eu
       for name in ${lib.escapeShellArgs credentialNames}; do
         file="$CREDENTIALS_DIRECTORY/$name"
         if [ ! -r "$file" ]; then
           echo "litellm: missing credential $name" >&2
-          exit 1
+          exit 78
         fi
-        export "$name=$(cat "$file")"
+        value="$(cat "$file")"
+        # Reject empty values and values with whitespace/control characters
+        # (newlines, quotes, stray spaces from a bad paste). Never print the value.
+        case "$value" in
+          "") echo "litellm: credential $name is empty" >&2; exit 78 ;;
+          *[[:space:]]*|*[[:cntrl:]]*) echo "litellm: credential $name contains whitespace or control characters" >&2; exit 78 ;;
+        esac
+        export "$name=$value"
       done
+      # Fail closed on an empty master key: an empty key would not protect the proxy.
+      case "''${LITELLM_MASTER_KEY:-}" in
+        sk-?*) ;;
+        *) echo "litellm: LITELLM_MASTER_KEY is empty or not an sk- key" >&2; exit 78 ;;
+      esac
       exec ${lib.getExe pkgs.litellm} --host 127.0.0.1 --port 4000 --config ${configFile}
     '';
 
