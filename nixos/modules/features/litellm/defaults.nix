@@ -800,10 +800,32 @@
     systemd.services.litellm = {
       after = ["ollama.service"];
       requires = ["ollama.service"];
+      # Give up after 3 failed starts in 5 minutes. Covers failures before the
+      # script runs, such as a missing or undecryptable .cred file (status 243).
+      startLimitIntervalSec = 300;
+      startLimitBurst = 3;
       environment.PYTHONPATH = "${hooksDir}";
       serviceConfig = {
         LoadCredentialEncrypted = map (n: "${n}:${credDir}/${n}.cred") credentialNames;
         ExecStart = lib.mkForce startScript;
+        # Restart only on unexpected crashes. Credential problems (exit 78) stop
+        # the unit for good until someone fixes the credentials.
+        Restart = "on-failure";
+        RestartSec = 10;
+        RestartPreventExitStatus = "78";
+        # Extra hardening on top of the upstream module's DynamicUser/PrivateTmp.
+        NoNewPrivileges = true;
+        ProtectSystem = "strict";
+        CapabilityBoundingSet = "";
+        AmbientCapabilities = "";
+        RestrictSUIDSGID = true;
+        PrivateDevices = true;
+        ProtectKernelLogs = true;
+        KeyringMode = "private";
+        RemoveIPC = true;
+        SystemCallArchitectures = "native";
+        SystemCallFilter = ["@system-service" "~@privileged @resources"];
+        SystemCallErrorNumber = "EPERM";
       };
     };
 
