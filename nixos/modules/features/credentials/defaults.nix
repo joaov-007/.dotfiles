@@ -37,10 +37,25 @@
     # written, then streams the values to the root store through doas.
     sync = pkgs.writeShellApplication {
       name = "credentials-sync";
-      runtimeInputs = [pkgs.rbw];
+      runtimeInputs = [pkgs.rbw pkgs.jq];
       text = ''
         set -euo pipefail
         names=(${lib.escapeShellArgs cfg.names})
+
+        # Display only: prints folder, URLs and custom field names per item.
+        # Every field value is masked, since any field may hold a secret.
+        # Never affects what gets stored.
+        show_meta() {
+          if ! rbw get --raw "$1" | jq -r '
+            "  folder: " + (.folder // "-"),
+            "  urls:   " + (([.data.uris[]?.uri] | join(", ")) | if . == "" then "-" else . end),
+            (if (.fields | length) == 0 then "  fields: -"
+             else .fields[] | "  field:  " + (.name // "?") + " = ********"
+             end)
+          '; then
+            echo "  (metadata unavailable)"
+          fi
+        }
         vault="$(rbw list)"
         for n in "''${names[@]}"; do
           if ! printf '%s\n' "$vault" | grep -Fxq -- "$n"; then
@@ -48,9 +63,22 @@
             exit 1
           fi
         done
+        # Fetch every value before sending anything, so a failed lookup
+        # stops the sync with nothing written. The trailing "x" keeps
+        # trailing newlines in a value, and the status check catches errors.
+        declare -A values=()
+        for n in "''${names[@]}"; do
+          if ! raw="$(rbw get "$n" && printf x)"; then
+            echo "credentials-sync: could not read $n from Bitwarden" >&2
+            exit 1
+          fi
+          values["$n"]="''${raw%x}"
+          echo "$n"
+          show_meta "$n"
+        done
         {
           for n in "''${names[@]}"; do
-            printf '%s\0%s\0' "$n" "$(rbw get "$n")"
+            printf '%s\0%s\0' "$n" "''${values["$n"]}"
           done
         } | /run/wrappers/bin/doas ${store}/bin/credentials-store
       '';
