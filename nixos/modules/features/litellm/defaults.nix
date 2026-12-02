@@ -5,7 +5,7 @@
     ...
   }: let
     # Add a provider here and in cloudModels/autoModels below; its key is
-    # declared in /etc/litellm.env by the container preStart hook.
+    # declared in the credentials feature (credentials.names).
     cloudCredentials = [
       "GROQ_API_KEY"
       "MISTRAL_API_KEY"
@@ -21,8 +21,6 @@
       "FIREWORKS_AI_API_KEY"
       "ZAI_API_KEY"
       "INCEPTION_API_KEY"
-      "FREE_LLM_API_KEY"
-      "FREELLMAPI_API_KEY"
       "OPENCODE_API_KEY"
     ];
 
@@ -573,6 +571,36 @@
           - large-context: ["local-medium"]
     '';
 
+    # Credentials are TPM2-encrypted blobs in /var/lib/credentials, decrypted by
+    # systemd into $CREDENTIALS_DIRECTORY (memory only). No env files.
+    credDir = "/var/lib/credentials";
+    credentialNames = cloudCredentials ++ ["LITELLM_MASTER_KEY"];
+
+    # Version the routing config was last tested against. If nixpkgs moves to
+    # another LiteLLM release the build fails, so a bump is a deliberate step:
+    # re-test the fallback chain, then update this value.
+    validatedLitellmVersion = "1.108.0";
+
+    hooksDir = pkgs.runCommand "litellm-hooks" {} ''
+      mkdir -p $out
+      cp ${sanitizer} $out/litellm_sanitize.py
+    '';
+
+    # Loads every credential into the process environment, fails closed if one
+    # is missing, then execs LiteLLM. Nothing is written to disk.
+    startScript = pkgs.writeShellScript "litellm-start" ''
+      set -eu
+      for name in ${lib.escapeShellArgs credentialNames}; do
+        file="$CREDENTIALS_DIRECTORY/$name"
+        if [ ! -r "$file" ]; then
+          echo "litellm: missing credential $name" >&2
+          exit 1
+        fi
+        export "$name=$(cat "$file")"
+      done
+      exec ${lib.getExe pkgs.litellm} --host 127.0.0.1 --port 4000 --config ${configFile}
+    '';
+
     # Injected as a LiteLLM proxy callback. Some clients (Pi, OpenCode) replay
     # assistant messages containing reasoning_content; Groq/Mistral reject that
     # field with a 400, so remove it before the request reaches any provider.
@@ -696,6 +724,10 @@
   in {
     assertions = [
       {
+        assertion = pkgs.litellm.version == validatedLitellmVersion;
+        message = "litellm: nixpkgs ships ${pkgs.litellm.version}, config validated against ${validatedLitellmVersion}; re-test and bump validatedLitellmVersion";
+      }
+      {
         assertion = !duplicateCloudFallbacks;
         message = "litellm: cloudFallbackChain contains duplicate model names";
       }
@@ -740,73 +772,22 @@
       };
     };
 
-    virtualisation.oci-containers = {
-      backend = "podman";
-      containers.litellm = {
-        image = "ghcr.io/berriai/litellm:main-v1.112.0";
-        cmd = [
-          "--config"
-          "/etc/litellm/config.yaml"
-          "--host"
-          "127.0.0.1"
-          "--port"
-          "4000"
-        ];
-        volumes = [
-          "${configFile}:/etc/litellm/config.yaml:ro"
-          "${sanitizer}:/etc/litellm/litellm_sanitize.py:ro"
-        ];
-        environment = {
-          PYTHONPATH = "/etc/litellm/hooks";
-        };
-        environmentFiles = ["/etc/litellm.env"];
-        extraOptions = ["--network=host"];
-      };
+    credentials.names = credentialNames;
+
+    services.litellm = {
+      enable = true;
+      host = "127.0.0.1";
+      port = 4000;
     };
 
-    systemd.services.podman-litellm = {
+    systemd.services.litellm = {
       after = ["ollama.service"];
       requires = ["ollama.service"];
-      # Secrets live in /etc/litellm.env (root-owned, mode 0600, not in the Nix
-      # store). This preStart declares every key used by cloudModels/autoModels
-      # and fills only empty entries from the user's ~/.env. It never prints a
-      # value and never overwrites a key that is already set.
-      preStart = lib.mkBefore ''
-        env=/etc/litellm.env
-        source_env=/home/joaov/.env
-        keys='LITELLM_MASTER_KEY ${lib.concatStringsSep " " cloudCredentials}'
-        if [ ! -e "$env" ]; then
-          ${pkgs.coreutils}/bin/touch "$env"
-        fi
-        ${pkgs.coreutils}/bin/chmod 0600 "$env"
-        for k in $keys; do
-          if ! ${pkgs.gnugrep}/bin/grep -q "^''${k}=" "$env"; then
-            ${pkgs.coreutils}/bin/printf '%s=\n' "$k" >> "$env"
-          fi
-        done
-        # Fill empty values from ~/.env via ENVIRON so secrets never appear in
-        # an argv list that other users could see in `ps`.
-        if [ -r "$source_env" ]; then
-          for k in $keys; do
-            if ${pkgs.gnugrep}/bin/grep -q "^''${k}=$" "$env"; then
-              value="$(${pkgs.gnugrep}/bin/grep "^''${k}=" "$source_env" | ${pkgs.coreutils}/bin/head -n 1 | ${pkgs.coreutils}/bin/cut -d= -f2-)"
-              if [ -n "$value" ]; then
-                VAL="$value" ${pkgs.gawk}/bin/awk -v key="$k" \
-                  '$0 == key "=" { print key "=" ENVIRON["VAL"]; next } { print }' \
-                  "$env" > "$env.tmp" && ${pkgs.coreutils}/bin/mv "$env.tmp" "$env"
-                ${pkgs.coreutils}/bin/chmod 0600 "$env"
-              fi
-            fi
-          done
-        fi
-        # Only generate a master key if ~/.env did not provide one.
-        if ! ${pkgs.gnugrep}/bin/grep -q '^LITELLM_MASTER_KEY=..' "$env"; then
-          VAL="sk-$(${pkgs.openssl}/bin/openssl rand -hex 32)" ${pkgs.gawk}/bin/awk \
-            '$0 ~ /^LITELLM_MASTER_KEY=/ { print "LITELLM_MASTER_KEY=" ENVIRON["VAL"]; next } { print }' \
-            "$env" > "$env.tmp" && ${pkgs.coreutils}/bin/mv "$env.tmp" "$env"
-          ${pkgs.coreutils}/bin/chmod 0600 "$env"
-        fi
-      '';
+      environment.PYTHONPATH = "${hooksDir}";
+      serviceConfig = {
+        LoadCredentialEncrypted = map (n: "${n}:${credDir}/${n}.cred") credentialNames;
+        ExecStart = lib.mkForce startScript;
+      };
     };
 
     environment.systemPackages = [
@@ -840,7 +821,7 @@
 
     systemd.services.litellm-health-check = {
       description = "Health check for Ollama and LiteLLM";
-      after = ["ollama.service" "podman-litellm.service"];
+      after = ["ollama.service" "litellm.service"];
       serviceConfig = {
         Type = "oneshot";
         ExecStart = "${pkgs.writeShellScript "litellm-health-check-exec" ''
@@ -862,8 +843,5 @@
       };
     };
 
-    systemd.tmpfiles.rules = [
-      "f /etc/litellm.env 0600 root root -"
-    ];
   };
 }
