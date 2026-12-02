@@ -55,8 +55,8 @@ This file tracks tasks and features for the NixOS configuration following the de
 
 ### Privilege
 
-- [ ] Remove passwordless `doas` (`noPass = true`, `keepEnv = true`) in `modules/system/security/doas.nix`
-- [ ] Review who can run root and which env vars `doas` keeps
+- [x] Remove passwordless `doas` (`noPass = true`) in `modules/system/security/doas.nix`
+- [ ] Review who can run root (`wheel` group) and which env vars `doas` keeps (`keepEnv = true` is on)
 
 ### Hardening
 
