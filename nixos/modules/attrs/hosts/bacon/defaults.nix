@@ -15,6 +15,7 @@
       development
       home
       nixIndexDatabase
+      credentials
       litellm
       tor
       doas
