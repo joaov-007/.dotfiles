@@ -300,23 +300,28 @@
       }
     ];
 
-    # Explicit degradation chain used by every harness alias. Local Ollama is
-    # preferred, so it comes first; the cloud providers follow for when the
-    # local model cannot answer. The free-tier aggregators are gone.
+    # Explicit degradation chain used by every harness alias.
+    #
+    # Capacity comes first. Groq's free tier allows 8k tokens/minute, which a
+    # real harness prompt (~7k tokens) exhausts in a single request, so Groq
+    # returns 413 and is benched for the cooldown. The free gateways below
+    # accept those prompts, so they must be tried before Groq and long before
+    # Ollama (CPU prompt processing needs minutes for a full harness prompt).
     #
     # It is deliberately a flat list: LiteLLM walks it in order and only then
     # returns an error, so no named cloud group points back at `auto` (that
     # would create a fallback loop).
     cloudFallbackChain = [
+      "cloud-free"
+      "cloud-kilo-nemotron"
+      "cloud-nemotron"
+      "cloud-openrouter"
+      "cloud-gemma"
       "cloud-groq"
       "cloud-groq-big"
       "cloud-mistral"
       "cloud-mistral-mini"
       "cloud-code"
-      "cloud-openrouter"
-      "cloud-nemotron"
-      "cloud-gemma"
-      "cloud-free"
       "cloud-openai"
       "cloud-anthropic"
       "cloud-deepseek"
@@ -331,20 +336,21 @@
       "cloud-opencode-go-deepseek"
       "cloud-opencode-go-gemini"
       "cloud-pollinations"
-      "cloud-llm7"
-      "cloud-kilo-nemotron"
+      "cloud-ovh-gpt-oss"
+      "cloud-ovh-gpt-oss-small"
     ];
 
     localFallbackChain = ["auto-local" "local-code"];
 
-    # Local models come first in every alias chain, so Ollama is used unless
-    # it fails. `auto-code` keeps the coder model as the first local step;
-    # `auto-reasoning` may use the larger local model first.
+    # Local models are the last resort: on CPU they need minutes for a full
+    # harness prompt, so putting them before working cloud gateways turns a
+    # recoverable 413 into a client timeout. `auto-code` and `auto-reasoning`
+    # keep their preferred local model as the first local step.
     aliasFallbacks = {
-      auto = localFallbackChain ++ cloudFallbackChain;
-      auto-fast = localFallbackChain ++ cloudFallbackChain;
-      auto-code = ["local-code" "auto-local"] ++ cloudFallbackChain;
-      auto-reasoning = ["auto-local" "local-medium"] ++ cloudFallbackChain;
+      auto = cloudFallbackChain ++ localFallbackChain;
+      auto-fast = cloudFallbackChain ++ localFallbackChain;
+      auto-code = cloudFallbackChain ++ ["local-code" "auto-local"];
+      auto-reasoning = cloudFallbackChain ++ ["local-medium" "auto-local"];
     };
 
     renderFallback = alias: chain:
@@ -418,39 +424,39 @@
           litellm_params:
             model: ollama_chat/qwen2.5:1.5b
             api_base: http://127.0.0.1:11434
-            num_ctx: 8192
-            timeout: 60
+            num_ctx: 16384
+            timeout: 300
         - model_name: local-general
           litellm_params:
             model: ollama_chat/qwen2.5:1.5b
             api_base: http://127.0.0.1:11434
-            num_ctx: 8192
-            timeout: 60
+            num_ctx: 16384
+            timeout: 300
         - model_name: local-code
           litellm_params:
             model: ollama_chat/qwen2.5-coder:1.5b
             api_base: http://127.0.0.1:11434
-            num_ctx: 8192
-            timeout: 60
+            num_ctx: 16384
+            timeout: 300
         - model_name: local-medium
           litellm_params:
             model: ollama_chat/qwen3:8b
             api_base: http://127.0.0.1:11434
             num_ctx: 8192
             think: false
-            timeout: 60
+            timeout: 300
         - model_name: local-uncensored
           litellm_params:
             model: ollama_chat/hf.co/mradermacher/Qwen2.5-3B-Instruct-abliterated-GGUF:Q4_K_M
             api_base: http://127.0.0.1:11434
             num_ctx: 8192
-            timeout: 60
+            timeout: 300
         - model_name: local-dolphin
           litellm_params:
             model: ollama_chat/hf.co/bartowski/Dolphin3.0-Llama3.2-3B-GGUF:Q4_K_M
             api_base: http://127.0.0.1:11434
             num_ctx: 8192
-            timeout: 60
+            timeout: 300
 
         # Keyless providers (no API key required). Tested 2026-12-01:
         # Pollinations 100% success, LLM7 works with dummy key,
@@ -461,10 +467,16 @@
             api_base: https://text.pollinations.ai/openai
             api_key: sk-no-key
             timeout: 30
-        - model_name: cloud-llm7
+        - model_name: cloud-ovh-gpt-oss
           litellm_params:
-            model: openai/default
-            api_base: https://api.llm7.io/v1
+            model: openai/gpt-oss-120b
+            api_base: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1
+            api_key: sk-no-key
+            timeout: 30
+        - model_name: cloud-ovh-gpt-oss-small
+          litellm_params:
+            model: openai/gpt-oss-20b
+            api_base: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1
             api_key: sk-no-key
             timeout: 30
         - model_name: cloud-kilo-nemotron
@@ -499,7 +511,7 @@
         max_fallbacks: 30
         timeout: 60
         stream_timeout: 120
-        cooldown_time: 300
+        cooldown_time: 60
         retry_policy:
           AuthenticationErrorRetries: 0
           BadRequestErrorRetries: 0
@@ -605,7 +617,8 @@
         "local-uncensored"
         "local-dolphin"
         "cloud-pollinations"
-        "cloud-llm7"
+        "cloud-ovh-gpt-oss"
+        "cloud-ovh-gpt-oss-small"
         "cloud-kilo-nemotron"
         "large-context"
       ]
@@ -730,7 +743,7 @@
     virtualisation.oci-containers = {
       backend = "podman";
       containers.litellm = {
-        image = "ghcr.io/berriai/litellm:main-v1.82.3";
+        image = "ghcr.io/berriai/litellm:main-v1.112.0";
         cmd = [
           "--config"
           "/etc/litellm/config.yaml"
