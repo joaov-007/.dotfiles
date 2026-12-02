@@ -19,9 +19,21 @@
         set -euo pipefail
         dir=${credDir}
         install -d -m 0700 -o root -g root "$dir"
-        while IFS= read -r -d "" name && IFS= read -r -d "" value; do
+        trap 'rm -f -- "$dir"/*.cred.tmp' EXIT
+        complete=0
+        while IFS= read -r -d "" name; do
+          # "." is the end marker the sync sends after the last value. It is
+          # not a valid credential name, so it cannot clash with one.
+          if [[ $name == "." ]]; then
+            complete=1
+            break
+          fi
           if [[ ! $name =~ ^[A-Z][A-Z0-9_]*$ ]]; then
             echo "credentials-store: refusing name '$name'" >&2
+            exit 1
+          fi
+          if ! IFS= read -r -d "" value; then
+            echo "credentials-store: input ended in the middle of $name" >&2
             exit 1
           fi
           tmp="$dir/$name.cred.tmp"
@@ -30,6 +42,10 @@
           mv -f "$tmp" "$dir/$name.cred"
           echo "stored $name"
         done
+        if [[ $complete -ne 1 ]]; then
+          echo "credentials-store: input ended before the end marker" >&2
+          exit 1
+        fi
       '';
     };
 
@@ -48,7 +64,7 @@
         show_meta() {
           if ! rbw get --raw "$1" | jq -r '
             "  folder: " + (.folder // "-"),
-            "  urls:   " + (([.data.uris[]?.uri] | join(", ")) | if . == "" then "-" else . end),
+            "  urls:   " + (([.data.uris[]?.uri | sub("://[^@/]*@"; "://") | sub("[?#].*$"; "")] | join(", ")) | if . == "" then "-" else . end),
             (if (.fields | length) == 0 then "  fields: -"
              else .fields[] | "  field:  " + (.name // "?") + " = ********"
              end)
@@ -72,7 +88,12 @@
             echo "credentials-sync: could not read $n from Bitwarden" >&2
             exit 1
           fi
-          values["$n"]="''${raw%x}"
+          val="''${raw%x}"
+          if [[ -z $val ]]; then
+            echo "credentials-sync: Bitwarden value is empty: $n" >&2
+            exit 1
+          fi
+          values["$n"]="$val"
           echo "$n"
           show_meta "$n"
         done
@@ -80,6 +101,7 @@
           for n in "''${names[@]}"; do
             printf '%s\0%s\0' "$n" "''${values["$n"]}"
           done
+          printf '%s\0%s\0' "." ""
         } | /run/wrappers/bin/doas ${store}/bin/credentials-store
       '';
     };
