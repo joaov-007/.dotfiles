@@ -40,7 +40,9 @@ base=$1 branch=$2 plan=$3
 [[ -f $plan ]] || die "plan not found: $plan"
 git rev-parse --verify -q "$base^{commit}" >/dev/null || die "unknown base: $base"
 git rev-parse --verify -q "refs/heads/$branch" >/dev/null || die "no local branch: $branch"
-git diff --quiet && git diff --cached --quiet || die "tracked changes present; commit or stash first"
+if ! git diff --quiet || ! git diff --cached --quiet; then
+  die "tracked changes present; commit or stash first"
+fi
 git merge-base --is-ancestor "$base" "$branch" || die "$base is not an ancestor of $branch"
 
 range=$(git rev-list --reverse "$base..$branch")
@@ -53,7 +55,7 @@ fi
 pushed=$(comm -12 <(sort <<<"$range") <(git rev-list --remotes | sort))
 if [[ -n $pushed ]]; then
   die "refusing to rewrite commits already on a remote:
-$(git log --oneline --no-walk $pushed)"
+$(while read -r s; do git log -1 --oneline "$s"; done <<<"$pushed")"
 fi
 
 declare -A in_range=() used=()
@@ -112,7 +114,12 @@ restore() {
   echo "restored $branch to $(git rev-parse --short "$tip"); backup kept as $backup" >&2
 }
 rewriting=0
-trap 'rc=$?; if (( rewriting )); then restore; fi; exit $rc' ERR
+on_err() {
+  local rc=$?
+  if (( rewriting )); then restore; fi
+  exit "$rc"
+}
+trap on_err ERR
 
 git checkout -q "$branch"
 rewriting=1
@@ -128,7 +135,7 @@ done
 rewriting=0
 
 if ! git diff --quiet "$tip" "$branch"; then
-  rewriting=1
+  restore
   die "final tree differs from original tip; this should not happen"
 fi
 
