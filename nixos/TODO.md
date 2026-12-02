@@ -31,7 +31,7 @@ This file tracks tasks and features for the NixOS configuration following the de
 
 - [ ] Never use env files for secrets: no `~/.env`, no `/etc/*.env`, no `environmentFile`
 - [ ] Replace `/etc/litellm.env` with `systemd-creds` encrypted credentials (`host+tpm2`)
-- [ ] Load secrets with `LoadCredentialEncrypted=` and read them from `$CREDENTIALS_DIRECTORY`
+- [x] Load secrets with `LoadCredentialEncrypted=` and read them from `$CREDENTIALS_DIRECTORY`
 - [ ] Fail closed: a missing or undecryptable credential stops the service, no fallback
 - [ ] Delete `/etc/litellm.env` and the `~/.env` copy after migration
 - [ ] Keep secret values out of Nix files, the Nix store, unit files, and shell history
@@ -45,7 +45,7 @@ This file tracks tasks and features for the NixOS configuration following the de
 - [ ] Never export `BW_PASSWORD` or `BW_SESSION` in files or shell rc
 - [ ] Use the Bitwarden API key only for automation, never for interactive unlock
 - [ ] Store one Bitwarden item per key, named exactly like the env var
-- [ ] Write a `credentials-sync` script that pulls from `rbw` and writes encrypted blobs
+- [x] Write a `credentials-sync` script that pulls from `rbw` and writes encrypted blobs
 
 ### Master password
 
