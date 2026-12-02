@@ -11,11 +11,9 @@
   }: {
     security.doas.enable = true;
 
-    # Passwordless doas for joaov (requested 2026-11-27).
     security.doas.extraRules = [
       {
-        users = ["joaov"];
-        noPass = true;
+        groups = ["wheel"];
         keepEnv = true;
       }
     ];
