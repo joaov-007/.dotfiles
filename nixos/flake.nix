@@ -1,7 +1,7 @@
 {
   description = "Bacon Nixos Configs for personal prefs for a dev";
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     # chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
 
