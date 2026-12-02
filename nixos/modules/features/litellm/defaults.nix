@@ -10,7 +10,6 @@
       "GROQ_API_KEY"
       "MISTRAL_API_KEY"
       "OPENROUTER_API_KEY"
-      "OPENAI_API_KEY"
       "ANTHROPIC_API_KEY"
       "GEMINI_API_KEY"
       "DEEPSEEK_API_KEY"
@@ -82,11 +81,6 @@
         name = "cloud-free";
         model = "openrouter/openrouter/free";
         key = "OPENROUTER_API_KEY";
-      }
-      {
-        name = "cloud-openai";
-        model = "openai/gpt-4o-mini";
-        key = "OPENAI_API_KEY";
       }
       {
         name = "cloud-anthropic";
@@ -168,12 +162,6 @@
         model = "groq/openai/gpt-oss-120b";
         key = "GROQ_API_KEY";
         order = 1;
-      }
-      {
-        name = "large-context";
-        model = "openai/gpt-4o-mini";
-        key = "OPENAI_API_KEY";
-        order = 2;
       }
       {
         name = "large-context";
@@ -320,7 +308,6 @@
       "cloud-mistral"
       "cloud-mistral-mini"
       "cloud-code"
-      "cloud-openai"
       "cloud-anthropic"
       "cloud-deepseek"
       "cloud-cohere"
