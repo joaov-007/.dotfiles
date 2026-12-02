@@ -352,20 +352,14 @@
       + lib.concatStringsSep ", " (map (name: "\"${name}\"") chain)
       + "]\n";
 
-    # In this LiteLLM version a config-level fallback target runs its own
-    # fallbacks before the outer list advances. Pointing every cloud group at
-    # `auto-local` therefore ends the alias chain on Ollama as soon as the
-    # first cloud fails. Link each group to the next one in
-    # cloudFallbackChain instead, so the chain walks every provider before it
-    # reaches the local models.
+    # Alias fallbacks already carry the full local-first cloud chain. Keep
+    # cloud groups terminal with no per-cloud-group fallback so LiteLLM does
+    # not recursively walk a cloud-group fallback graph on top of the alias
+    # chain (duplication/loop risk on v1.82.3). Explicit empty lists also
+    # block default_fallbacks for these groups.
     renderCloudFallbacks =
-      lib.imap0 (
-        i: name:
-          renderFallback name (
-            if i + 1 < builtins.length cloudFallbackChain
-            then [(builtins.elemAt cloudFallbackChain (i + 1))]
-            else ["auto-local" "local-code"]
-          )
+      map (
+        name: renderFallback name []
       )
       cloudFallbackChain;
 
@@ -424,38 +418,38 @@
           litellm_params:
             model: ollama_chat/qwen2.5:1.5b
             api_base: http://127.0.0.1:11434
-            num_ctx: 32768
+            num_ctx: 8192
             timeout: 60
         - model_name: local-general
           litellm_params:
             model: ollama_chat/qwen2.5:1.5b
             api_base: http://127.0.0.1:11434
-            num_ctx: 32768
+            num_ctx: 8192
             timeout: 60
         - model_name: local-code
           litellm_params:
             model: ollama_chat/qwen2.5-coder:1.5b
             api_base: http://127.0.0.1:11434
-            num_ctx: 32768
+            num_ctx: 8192
             timeout: 60
         - model_name: local-medium
           litellm_params:
             model: ollama_chat/qwen3:8b
             api_base: http://127.0.0.1:11434
-            num_ctx: 32768
+            num_ctx: 8192
             think: false
             timeout: 60
         - model_name: local-uncensored
           litellm_params:
             model: ollama_chat/hf.co/mradermacher/Qwen2.5-3B-Instruct-abliterated-GGUF:Q4_K_M
             api_base: http://127.0.0.1:11434
-            num_ctx: 32768
+            num_ctx: 8192
             timeout: 60
         - model_name: local-dolphin
           litellm_params:
             model: ollama_chat/hf.co/bartowski/Dolphin3.0-Llama3.2-3B-GGUF:Q4_K_M
             api_base: http://127.0.0.1:11434
-            num_ctx: 32768
+            num_ctx: 8192
             timeout: 60
 
         # Keyless providers (no API key required). Tested 2026-12-01:
@@ -504,7 +498,7 @@
         # Allow the whole chain; the old value of 4 truncated it.
         max_fallbacks: 30
         timeout: 60
-        allowed_fails: 1
+        stream_timeout: 120
         cooldown_time: 300
         retry_policy:
           AuthenticationErrorRetries: 0
@@ -517,6 +511,7 @@
       litellm_settings:
         drop_params: true
         modify_params: true
+        json_logs: true
         # Pi/OpenCode replay reasoning fields in assistant messages; providers
         # such as Groq and Mistral reject them. See the mounted hook below.
         callbacks: ["litellm_sanitize.strip_reasoning_content"]
@@ -528,8 +523,9 @@
           # Harness aliases: every cloud provider first, then the free routers,
           # then Ollama. Generated from aliasFallbacks so the lists cannot drift.
       ${lib.concatStringsSep "" (lib.mapAttrsToList renderFallback aliasFallbacks)}
-          # Cloud groups are linked: each points at the next provider in
-          # cloudFallbackChain, ending at the local models.
+          # Cloud groups are terminal: alias fallbacks already hold the full
+          # degradation chain; explicit empty lists prevent recursive fallback
+          # walks and block default_fallbacks for these groups.
       ${lib.concatStringsSep "" renderCloudFallbacks}
           # Local groups stay terminal.
           - large-context: ["local-medium"]
@@ -599,7 +595,115 @@
       # async_post_call_success_hook fail with a missing 'self' argument.
       strip_reasoning_content = StripReasoningContent()
     '';
+
+    knownModelNames = lib.unique (
+      [
+        "auto-local"
+        "local-general"
+        "local-code"
+        "local-medium"
+        "local-uncensored"
+        "local-dolphin"
+        "cloud-pollinations"
+        "cloud-llm7"
+        "cloud-kilo-nemotron"
+        "large-context"
+      ]
+      ++ map (m: m.name) cloudModels
+      ++ map (m: m.name) autoModels
+      ++ map (m: m.name) largeContextModels
+    );
+
+    fallbackGraph =
+      aliasFallbacks
+      // lib.genAttrs cloudFallbackChain (_: [])
+      // {
+        large-context = ["local-medium"];
+        auto-local = ["local-code"];
+        local-general = ["local-code"];
+        local-code = [];
+        local-medium = ["local-general" "local-code"];
+        local-uncensored = ["local-dolphin" "local-general"];
+        local-dolphin = ["local-general" "local-code"];
+      };
+
+    contentPolicyFallbacks = {
+      auto = ["local-dolphin"];
+      auto-fast = ["local-dolphin"];
+      auto-code = ["local-dolphin"];
+      auto-reasoning = ["local-dolphin"];
+      local-dolphin = ["local-general"];
+    };
+
+    contextWindowFallbacks = {
+      cloud-groq = ["cloud-mistral" "cloud-free" "large-context" "local-medium"];
+      cloud-groq-big = ["cloud-groq" "cloud-mistral" "cloud-free" "large-context" "local-medium"];
+      cloud-mistral = ["cloud-groq" "cloud-free" "large-context" "local-medium"];
+      cloud-mistral-mini = ["cloud-mistral" "cloud-free" "large-context" "local-medium"];
+      cloud-code = ["cloud-mistral" "large-context" "local-code"];
+      cloud-openrouter = ["cloud-free" "large-context" "local-medium"];
+      cloud-nemotron = ["cloud-gemma" "cloud-free" "large-context" "local-medium"];
+      cloud-gemma = ["cloud-nemotron" "cloud-free" "large-context" "local-medium"];
+      cloud-free = ["cloud-groq" "large-context" "local-medium"];
+      auto = ["large-context" "local-medium"];
+      auto-fast = ["large-context" "local-medium"];
+      auto-code = ["large-context" "local-medium"];
+      auto-reasoning = ["large-context" "local-medium"];
+      large-context = ["local-medium"];
+    };
+
+    allFallbackTargets =
+      lib.flatten (lib.attrValues fallbackGraph)
+      ++ lib.flatten (lib.attrValues contentPolicyFallbacks)
+      ++ lib.flatten (lib.attrValues contextWindowFallbacks);
+
+    allFallbackSources =
+      lib.attrNames fallbackGraph
+      ++ lib.attrNames contentPolicyFallbacks
+      ++ lib.attrNames contextWindowFallbacks;
+
+    missingTargets = lib.filter (name: !(lib.elem name knownModelNames)) (lib.unique allFallbackTargets);
+    missingSources = lib.filter (name: !(lib.elem name knownModelNames)) (lib.unique allFallbackSources);
+    duplicateCloudFallbacks =
+      cloudFallbackChain != lib.unique cloudFallbackChain;
+
+    hasFallbackCycle = let
+      step = visited: name:
+        if lib.elem name visited
+        then true
+        else let
+          targets = fallbackGraph.${name} or [];
+          visited' = visited ++ [name];
+        in
+          lib.any (step visited') targets;
+    in
+      lib.any (step []) (lib.attrNames fallbackGraph);
+
+    unknownCredentialRefs = lib.filter (m: !(lib.elem m.key cloudCredentials)) (cloudModels ++ autoModels ++ largeContextModels);
   in {
+    assertions = [
+      {
+        assertion = !duplicateCloudFallbacks;
+        message = "litellm: cloudFallbackChain contains duplicate model names";
+      }
+      {
+        assertion = missingTargets == [];
+        message = "litellm: fallback targets reference unknown model names: ${lib.concatStringsSep ", " missingTargets}";
+      }
+      {
+        assertion = missingSources == [];
+        message = "litellm: fallback sources reference unknown model names: ${lib.concatStringsSep ", " missingSources}";
+      }
+      {
+        assertion = !hasFallbackCycle;
+        message = "litellm: fallback graph contains a cycle";
+      }
+      {
+        assertion = unknownCredentialRefs == [];
+        message = "litellm: model entries reference keys not declared in cloudCredentials: ${lib.concatStringsSep ", " (lib.unique (map (m: m.key) unknownCredentialRefs))}";
+      }
+    ];
+
     imports = [self.modules.nixos.podman self.modules.nixos.free-llm];
 
     services.ollama = {
@@ -619,7 +723,7 @@
         OLLAMA_MAX_LOADED_MODELS = "2";
         OLLAMA_NUM_PARALLEL = "1";
         OLLAMA_KEEP_ALIVE = "60m";
-        OLLAMA_CONTEXT_LENGTH = "4096";
+        OLLAMA_CONTEXT_LENGTH = "8192";
       };
     };
 
