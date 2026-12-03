@@ -1,0 +1,18 @@
+---
+# tasks file for common role
+- name: Update pacman cache
+  pacman:
+    update_cache: yes
+
+- name: Upgrade all packages
+  pacman:
+    upgrade: yes
+
+- name: Install basic packages
+  pacman:
+    name:
+      - vim
+      - htop
+      - curl
+      - git
+    state: present
