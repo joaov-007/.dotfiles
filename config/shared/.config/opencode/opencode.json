@@ -51,7 +51,9 @@
       "fff": {
         "type": "local",
         "command": [
-          "/home/joaov/.local/bin/fff-mcp"
+          "sh",
+          "-c",
+          "exec \"$HOME/.local/bin/fff-mcp\""
         ]
       },
       "playwright": {
@@ -65,7 +67,9 @@
       "mansplain": {
         "type": "local",
         "command": [
-          "/home/joaov/.local/bin/mansplain"
+          "sh",
+          "-c",
+          "exec \"$HOME/.local/bin/mansplain\""
         ]
       },
       "markitdown": {
