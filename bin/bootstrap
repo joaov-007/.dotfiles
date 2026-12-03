@@ -1,0 +1,151 @@
+#!/bin/sh
+# bootstrap — set up these dotfiles on a machine that is not the NixOS host.
+#
+#   1. install config/packages/common with the local package manager
+#   2. link the dotfiles with bin/dot
+#
+# NixOS is managed by nixos/ (flake), so this script only links files there.
+#
+# usage: bin/bootstrap [-n] [--with-os-packages] [--no-packages]
+#   -n                  dry run: print what would happen, change nothing
+#   --with-os-packages  also install config/packages/<os> (linux list is sway-based)
+#   --no-packages       skip package installation, only link
+#
+# Env: DOTFILES_TARGET is passed through to bin/dot (default: $HOME).
+set -eu
+
+# shellcheck disable=SC1007
+DOTFILES=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+PACKAGES_DIR=$DOTFILES/config/packages
+OS=$(uname -s 2>/dev/null | tr '[:upper:]' '[:lower:]') || OS=unknown
+
+DRYRUN=0
+WITH_OS=0
+NO_PACKAGES=0
+
+log() { printf '%s\n' "bootstrap: $*"; }
+warn() { printf '%s\n' "bootstrap: warning: $*" >&2; }
+die() { printf '%s\n' "bootstrap: $*" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+usage() {
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+while [ $# -gt 0 ]; do
+    case $1 in
+        -n | --dry-run) DRYRUN=1 ;;
+        --with-os-packages) WITH_OS=1 ;;
+        --no-packages) NO_PACKAGES=1 ;;
+        -h | --help) usage; exit 0 ;;
+        *) die "unknown option: $1 (see --help)" ;;
+    esac
+    shift
+done
+
+# Run a command, or only print it in dry-run mode.
+run() {
+    if [ "$DRYRUN" -eq 1 ]; then
+        printf 'dry-run:'
+        for _a in "$@"; do printf ' %s' "$_a"; done
+        printf '\n'
+        return 0
+    fi
+    "$@"
+}
+
+# Privilege escalation: root, sudo, or doas.
+as_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        run "$@"
+    elif have sudo; then
+        run sudo "$@"
+    elif have doas; then
+        run doas "$@"
+    else
+        die "need root, sudo or doas to install packages"
+    fi
+}
+
+# Read a package list: drop comments and blank lines, print one name per line.
+read_list() {
+    [ -f "$1" ] || return 0
+    sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' "$1"
+}
+
+# Pick the package manager and print "manager" (or nothing if none).
+detect_pm() {
+    if [ -f /etc/NIXOS ]; then
+        printf '%s\n' nixos
+    elif have brew; then printf '%s\n' brew
+    elif have pacman; then printf '%s\n' pacman
+    elif have apt-get; then printf '%s\n' apt
+    elif have dnf; then printf '%s\n' dnf
+    elif have zypper; then printf '%s\n' zypper
+    elif have apk; then printf '%s\n' apk
+    elif have pkg; then printf '%s\n' pkg
+    elif have pkg_add; then printf '%s\n' pkg_add
+    fi
+}
+
+# Install a list of packages with one manager call; on failure, retry one by one
+# so a single unknown name does not block the rest.
+install_packages() {
+    _pm=$1
+    shift
+    [ "$#" -gt 0 ] || return 0
+
+    case $_pm in
+        pacman) _install() { as_root pacman -S --needed --noconfirm "$@"; } ;;
+        apt) _install() { as_root apt-get install -y "$@"; } ;;
+        dnf) _install() { as_root dnf install -y "$@"; } ;;
+        zypper) _install() { as_root zypper --non-interactive install "$@"; } ;;
+        apk) _install() { as_root apk add "$@"; } ;;
+        pkg) _install() { as_root pkg install -y "$@"; } ;;
+        pkg_add) _install() { as_root pkg_add "$@"; } ;;
+        brew) _install() { run brew install "$@"; } ;;
+        *) die "unsupported package manager: $_pm" ;;
+    esac
+
+    if ! _install "$@"; then
+        warn "batch install failed, retrying one by one"
+        for _p in "$@"; do
+            _install "$_p" || warn "could not install: $_p (check the name for this distro)"
+        done
+    fi
+}
+
+# ── 1. packages ────────────────────────────────────────────────────────────
+
+if [ "$NO_PACKAGES" -eq 1 ]; then
+    log "skipping packages (--no-packages)"
+else
+    PM=$(detect_pm)
+    case $PM in
+        "")
+            warn "no supported package manager found; install these by hand:"
+            read_list "$PACKAGES_DIR/common"
+            ;;
+        nixos)
+            log "NixOS detected: packages come from nixos/ (flake), skipping"
+            ;;
+        *)
+            log "package manager: $PM"
+            # shellcheck disable=SC2046  # word splitting on the list is intended
+            install_packages "$PM" $(read_list "$PACKAGES_DIR/common")
+            if [ "$WITH_OS" -eq 1 ] && [ -f "$PACKAGES_DIR/${OS}" ]; then
+                # shellcheck disable=SC2046
+                install_packages "$PM" $(read_list "$PACKAGES_DIR/${OS}")
+            fi
+            ;;
+    esac
+fi
+
+# ── 2. links ───────────────────────────────────────────────────────────────
+
+if [ "$DRYRUN" -eq 1 ]; then
+    "$DOTFILES/bin/dot" -n
+else
+    "$DOTFILES/bin/dot"
+fi
+log "done"
