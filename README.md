@@ -1,14 +1,23 @@
-# Welcome to Bacon dotfiles
+# 🏠 Bacon Dotfiles
 
-For my linux journey and day life. with ansible for commit the environments and shell for ci/cd. And few tools.
+Welcome! This is my personal setup for daily Linux life: shell, editor, desktop, and a few tools, all version-controlled so any machine can look like mine.
 
-## Notes
+Ansible keeps the environments in sync, and shell scripts handle the CI/CD side. Nothing here is perfect, and that's the point: I'm learning, and this repo is where I try to make things a little better each time.
 
-My dotfiles try to solving a dev pains a lots programs and linux setups. Not new in AI era where the slops are everywhere in my dotfiles I am learning how keep good and try make good as possible
+## 🧭 Where things live
 
-## TODO
+| Folder | What's inside |
+| --- | --- |
+| `config/` | Shared app configs (zsh, nvim, niri, pi, and more) |
+| `nixos/` | NixOS flake for the `bacon` machine, built as small modules |
+| `ansible/` | Automation for keeping machines in shape |
+| `scripts/` | Helper scripts and small tools |
+| `etc/` | System-level config files |
+| `wiki/` | Notes, in progress |
 
-### To make
+## 🗺️ Roadmap
+
+### 🔨 To make
 
 - [ ] dagu crons jobs for enforce my state on other machines
 - [ ] make automatic ci and cd for testing: github/ci.yaml or forgejo/ci.yaml
@@ -24,13 +33,13 @@ My dotfiles try to solving a dev pains a lots programs and linux setups. Not new
 - [ ] Create a new user for running apps
 - [ ] Search and debate with my agents how make better dotfiles
 
-### In-progress
+### 🚧 In progress
 
 - [ ] Make Research how i use ai for making ansible automations
 - [ ] Restarting the work on yamllinter for sync-apps deploy
 - [ ] setup safe way to litellm
 
-### Done:
+### ✅ Done
 
 - [x] Try modernize and sync my actual archlinux environment
 - [x] Move every apps configs to config folder
