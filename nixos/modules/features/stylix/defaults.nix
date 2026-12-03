@@ -38,7 +38,6 @@
       enable = true;
       base16Scheme = "${pkgs.base16-schemes}/share/themes/tokyo-night-dark.yaml";
       override = self.desktopPalette;
-      image = ./wallpaper.png;
       polarity = "dark";
       targets.plymouth.enable = false;
 
