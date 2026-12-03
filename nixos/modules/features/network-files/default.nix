@@ -16,7 +16,6 @@
     environment.systemPackages = with pkgs; [
       # Android over MTP (gvfs already provides the libmtp udev rules)
       libmtp
-      mtpfs # mount MTP as a plain FUSE directory
       android-tools # adb, for debugging/transfers
 
       # iPhone
