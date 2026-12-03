@@ -36,9 +36,6 @@
     # Weekly user Flatpak updates (nix-flatpak timer, default onCalendar).
     services.flatpak.update.auto.enable = true;
 
-    # OnlyOffice needs X11 access to render correctly.
-    services.flatpak.overrides.settings."org.onlyoffice.desktopeditors".Context.sockets = ["x11"];
-
     # Bibata lives in /nix/store, which the sandbox can't read by default.
     # Expose the store read-only and pin the cursor theme and size.
     services.flatpak.overrides.settings.global = {
