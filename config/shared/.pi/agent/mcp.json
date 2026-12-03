@@ -4,6 +4,10 @@
       "url": "https://mcp.deepwiki.com/mcp",
       "description": "Free documentation and Q&A for public GitHub repositories; no authentication required."
     },
+    "opendeepwiki": {
+      "url": "http://127.0.0.1:8080/api/mcp",
+      "description": "Self-hosted OpenDeepWiki (v2.0.6, localhost only) for repo docs and Q&A."
+    },
     "context7": {
       "url": "https://mcp.context7.com/mcp",
       "headers": {
