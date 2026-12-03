@@ -22,6 +22,7 @@
       noctalia
       udiskie
       xdg
+      flatpak
     ];
   };
 }
