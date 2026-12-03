@@ -5,6 +5,9 @@
 
     services.flatpak.enable = true;
 
+    # Weekly system-wide Flatpak updates (nix-flatpak timer, default onCalendar).
+    services.flatpak.update.auto.enable = true;
+
     xdg.portal = {
       enable = true;
       extraPortals = [pkgs.xdg-desktop-portal-gtk];
@@ -24,11 +27,26 @@
         "com.calibre_ebook.calibre"
         "com.github.tchx84.Flatseal"
         "io.gitlab.librewolf-community"
-        "io.speedofsound.SpeedOfSound"
         "md.obsidian.Obsidian"
         "net.ankiweb.Anki"
         "org.gnome.Calculator"
         "org.onlyoffice.desktopeditors"
       ];
+
+    # Weekly user Flatpak updates (nix-flatpak timer, default onCalendar).
+    services.flatpak.update.auto.enable = true;
+
+    # OnlyOffice needs X11 access to render correctly.
+    services.flatpak.overrides.settings."org.onlyoffice.desktopeditors".Context.sockets = ["x11"];
+
+    # Bibata lives in /nix/store, which the sandbox can't read by default.
+    # Expose the store read-only and pin the cursor theme and size.
+    services.flatpak.overrides.settings.global = {
+      Context.filesystems = ["/nix/store:ro"];
+      Environment = {
+        XCURSOR_THEME = "Bibata-Modern-Ice";
+        XCURSOR_SIZE = "20";
+      };
+    };
   };
 }
