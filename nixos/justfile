@@ -1,0 +1,46 @@
+# Daily commands for the bacon host. No passwords here: sudo/doas and
+# Bitwarden prompt you yourself (pinentry / terminal).
+#
+#   just             list recipes
+#   just rotate      after changing a key in Bitwarden: sync + restart + check
+
+host := env("HOST", "bacon")
+flake := justfile_directory()
+
+default:
+    @just --list
+
+# apply the NixOS config (doas prompt)
+rebuild:
+    doas nixos-rebuild switch --flake '{{flake}}#{{host}}'
+
+# evaluate the flake without building (fast sanity check)
+check:
+    nix flake check --no-build '{{flake}}'
+
+# copy Bitwarden items into encrypted /var/lib/credentials (rbw prompt)
+sync:
+    credentials-sync
+
+# restart LiteLLM so it loads the new credentials (sudo prompt)
+restart:
+    sudo systemctl restart litellm
+
+# show LiteLLM service state
+status:
+    systemctl status litellm --no-pager
+
+# check Ollama and LiteLLM are answering
+health:
+    litellm-health-check
+
+# last 100 LiteLLM log lines
+logs:
+    journalctl -u litellm -n 100 --no-pager
+
+# lock the Bitwarden vault cache
+lock:
+    rbw lock
+
+# full flow after changing a key in Bitwarden
+rotate: sync restart health lock
