@@ -37,6 +37,8 @@
       wl-clipboard
       xclip
     ];
+    services.gvfs.enable = true;
+
     environment.variables = {
       EDITOR = "nvim";
       VISUAL = "nvim";
