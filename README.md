@@ -15,6 +15,24 @@ Ansible keeps the environments in sync, and shell scripts handle the CI/CD side.
 | `etc/` | System-level config files |
 | `wiki/` | Notes, in progress |
 
+## 🚀 Setting up another machine
+
+On a non-NixOS machine (Arch, Debian/Ubuntu, Fedora, macOS, FreeBSD, OpenBSD):
+
+```sh
+git clone <this-repo> ~/.dotfiles
+~/.dotfiles/bin/bootstrap -n      # dry run: see what would happen
+~/.dotfiles/bin/bootstrap         # install common packages and link configs
+```
+
+- `bin/bootstrap` installs `config/packages/common` with the local package manager (pacman, apt, dnf, zypper, apk, brew, pkg, pkg_add), then runs `bin/dot`.
+- `--with-os-packages` also installs the OS list. The Linux list is sway-based, so only use it if that's what you run.
+- `--no-packages` only links the files.
+- Test links into a scratch folder first with `DOTFILES_TARGET=/tmp/try bin/bootstrap`.
+- On NixOS, packages come from `nixos/` (the flake), so the script only links files.
+
+Undo the links with `bin/dot remove`.
+
 ## 🗺️ Roadmap
 
 ### 🔨 To make
