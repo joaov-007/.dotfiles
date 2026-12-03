@@ -2,6 +2,10 @@
 *.gz
 *.png
 *.jpeg
+
+# Wallpaper collection: tracked so it syncs across devices.
+!assets/Wallpaper/
+!assets/Wallpaper/**
 *.7z
 
 *__pycache__*
