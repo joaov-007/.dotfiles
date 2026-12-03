@@ -73,6 +73,14 @@
         "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#uv -c uvx markitdown-mcp"
       ],
       "description": "Convert documents/files/URLs to Markdown via Microsoft MarkItDown MCP. Local stdio."
+    },
+    "mansplain": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "exec \"$HOME/.local/bin/mansplain\""
+      ],
+      "description": "Linux man pages, info and tldr for agents (bennypowers/mansplain). Local stdio; binary built from source into ~/.local/bin."
     }
   }
 }
