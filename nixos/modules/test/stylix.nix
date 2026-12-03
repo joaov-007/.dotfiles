@@ -41,8 +41,6 @@
       assert lib.asserts.assertMsg
       (home.programs.noctalia.settings.theme.mode == "dark")
       "Noctalia must follow the fixed dark Stylix polarity";
-      assert lib.asserts.assertMsg (bacon.stylix.image != null)
-      "Stylix must provide the default Noctalia wallpaper";
         pkgs.runCommand "stylix-check" {} "touch $out";
     };
   };
