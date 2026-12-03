@@ -106,6 +106,7 @@
         "Mod+Ctrl+W" = mkSpawnSh "Browse Wallpapers" "noctalia msg panel-toggle wallpaper";
         "Mod+Ctrl+S" = mkSpawnSh "Session: Menu" "noctalia msg panel-toggle session";
         "Mod+Alt+L" = mkSpawnSh "Session: Lock" "noctalia msg session lock";
+        "Mod+Slash" = mkSpawn "Keybind Cheatsheet" ["noctalia" "msg" "panel-toggle" "kenn/keybind-cheatsheet:cheatsheet"];
 
         # focus / move columns & windows
         "Mod+H" = mkAction "Focus Column Left" "focus-column-left";
