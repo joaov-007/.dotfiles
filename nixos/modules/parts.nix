@@ -1,31 +1,10 @@
 {
-  self,
   inputs,
   lib,
   ...
 }: let
   allowedUnfreePackages = ["openbot"];
 in {
-  options.flake = {
-    desktopPalette = lib.mkOption {
-      type = lib.types.attrsOf lib.types.str;
-      default = {};
-      description = "Shared Base16 color overrides for Stylix and Niri.";
-    };
-
-    noctaliaSettings = lib.mkOption {
-      type = lib.types.attrs;
-      default = {};
-      description = "Shared settings for the wrapped and Home Manager Noctalia configurations.";
-    };
-
-    niriSettings = lib.mkOption {
-      type = lib.types.functionTo lib.types.attrs;
-      default = _: {};
-      description = "Factory for shared settings for the wrapped Niri package.";
-    };
-  };
-
   imports = [
     inputs.flake-parts.flakeModules.modules
   ];

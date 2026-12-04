@@ -1,5 +1,9 @@
-{...}: {
-  flake.niriSettings = {
+{
+  inputs,
+  lib,
+  ...
+}: let
+  niriSettings = {
     pkgs,
     noctalia,
     colors,
@@ -281,5 +285,72 @@
         }
       }
     '';
+  };
+in {
+  perSystem = {
+    pkgs,
+    self',
+    system,
+    ...
+  }: let
+    colors = {
+      base03 = "6b7396";
+      base0D = "2ac3de";
+    };
+    settings = niriSettings {
+      inherit pkgs colors;
+      noctalia = self'.packages.noctalia;
+    };
+    terminalBinding = settings.binds."Mod+Return" {};
+    launcherAlias = settings.binds."Mod+D" {};
+    sessionBinding = settings.binds."Mod+Shift+Q" {};
+    visibleTitles = lib.filter (title: title != null) (map (
+      bind: let
+        evaluated = bind {};
+      in
+        evaluated.props."hotkey-overlay-title" or null
+    ) (lib.attrValues settings.binds));
+  in {
+    packages.niri = inputs.wrappers-modules.wrappers.niri.wrap {
+      inherit pkgs settings;
+    };
+
+    # Same config as packages.niri, but with bare KDL node names (binds {,
+    # Mod+Key ...). The keybind-cheatsheet plugin only recognises bare words;
+    # the wrapper quotes every name. niri reads both forms.
+    packages.niri-config-plain = pkgs.runCommand "niri-config.kdl" {} ''
+      sed -E \
+        -e 's/^([[:space:]]*)"([A-Za-z0-9+_-]+)"([[:space:]{]|$)/\1\2\3/' \
+        -e 's/"([A-Za-z0-9_-]+)"=/\1=/g' \
+        ${self'.packages.niri}/niri-config.kdl > $out
+    '';
+
+    # Pure config assertions: no NixOS closure build, so they can run on any
+    # system supported by the pinned nixpkgs (x86_64-darwin was dropped in 26.11).
+    checks = lib.optionalAttrs (system != "x86_64-darwin") {
+      niri-settings = assert lib.asserts.assertMsg (settings.layout.gaps == 8)
+      "The shared Niri settings must be present";
+      assert lib.asserts.assertMsg
+      (terminalBinding.content.spawn == [(lib.getExe pkgs.alacritty)])
+      "Mod+Return must launch the package-provided Alacritty executable";
+      assert lib.asserts.assertMsg
+      (settings.layout.focus-ring.active-color == "#${colors.base0D}")
+      "Niri focus rings must use the shared accent color";
+      assert lib.asserts.assertMsg
+      (settings.layout.border.inactive-color == "#${colors.base03}")
+      "Niri inactive borders must use the shared outline color";
+      assert lib.asserts.assertMsg
+      (builtins.length visibleTitles == builtins.length (lib.unique visibleTitles))
+      "Visible Niri hotkey overlay titles must be unique";
+      assert lib.asserts.assertMsg
+      (launcherAlias.props."hotkey-overlay-title" == null)
+      "Alias bindings must stay out of the hotkey overlay";
+      assert lib.asserts.assertMsg
+      (sessionBinding.content."spawn-sh" == "noctalia msg panel-toggle session")
+      "Mod+Shift+Q must open the session menu instead of quitting Niri";
+      assert lib.asserts.assertMsg (lib.hasInfix "passes 1" settings.extraConfig)
+      "Niri blur must use the single-pass performance budget";
+        pkgs.runCommand "niri-settings-check" {} "touch $out";
+    };
   };
 }

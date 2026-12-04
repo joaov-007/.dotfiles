@@ -1,15 +1,4 @@
-{
-  inputs,
-  self,
-  ...
-}: {
-  flake.desktopPalette = {
-    base03 = "6b7396";
-    base04 = "8a8fae";
-    base08 = "f7768e";
-    base0D = "2ac3de";
-  };
-
+{inputs, ...}: {
   flake.modules.nixos.stylix = {pkgs, ...}: let
     inter = {
       name = "Inter";
@@ -37,7 +26,12 @@
     stylix = {
       enable = true;
       base16Scheme = "${pkgs.base16-schemes}/share/themes/tokyo-night-dark.yaml";
-      override = self.desktopPalette;
+      override = {
+        base03 = "6b7396";
+        base04 = "8a8fae";
+        base08 = "f7768e";
+        base0D = "2ac3de";
+      };
       polarity = "dark";
       targets.plymouth.enable = false;
 
