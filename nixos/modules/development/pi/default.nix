@@ -6,8 +6,6 @@
   }: {
     config,
     lib,
-    sharedSkills,
-    symlinkRoot,
     ...
   }: let
     colors = config.lib.stylix.colors;
@@ -103,13 +101,6 @@
     portablePackages = portableSettings.packages or [];
     nixPackages = builtins.filter (pkg: pkg != "npm:@ff-labs/pi-fff@0.11.0") portablePackages;
   in {
-    options.programs.pi.trustedSkillSources = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = config.programs.sharedSkills.trustedSources;
-      defaultText = lib.literalExpression "config.programs.sharedSkills.trustedSources";
-      description = "Trusted directories recursively scanned for Pi skills at startup and reload.";
-    };
-
     config = {
       home.packages = [pkgs.pi-coding-agent pkgs.nodejs];
 
@@ -119,34 +110,9 @@
         (builtins.removeAttrs portableSettings ["packages"])
         // {
           packages = nixPackages;
-          extensions = [
-            fffExtension
-            "${config.programs.sharedSkills.piExtension}"
-          ];
+          extensions = [fffExtension];
         }
       );
-
-      # Out-of-store link: the sync script can refresh skills without a switch.
-      home.file.".pi/agent/skills" = {
-        source = config.lib.file.mkOutOfStoreSymlink sharedSkills.piSkills;
-        recursive = false;
-      };
-
-      home.file.".pi/agent/mcp.json".source =
-        config.lib.file.mkOutOfStoreSymlink
-        "${symlinkRoot}/config/shared/.pi/agent/mcp.json";
-
-      home.file.".pi/agent/models.json".source =
-        config.lib.file.mkOutOfStoreSymlink
-        "${symlinkRoot}/config/shared/.pi/agent/models.json";
-
-      home.file.".pi/agent/pi-fff.json".source =
-        config.lib.file.mkOutOfStoreSymlink
-        "${symlinkRoot}/config/shared/.pi/agent/pi-fff.json";
-
-      home.file.".pi/agent/extensions/stylix-theme-sync.ts".source =
-        config.lib.file.mkOutOfStoreSymlink
-        "${symlinkRoot}/config/shared/.pi/agent/extensions/stylix-theme-sync.ts";
 
       home.file.".pi/agent/themes/stylix.json".text = builtins.toJSON theme;
     };
