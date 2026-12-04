@@ -751,10 +751,6 @@
       }
     ];
 
-    # free-llm was dropped (see routing notes above); it held provider keys in
-    # SQLite and ran a third-party container, so it is no longer imported.
-    imports = [self.modules.nixos.podman];
-
     services.ollama = {
       enable = true;
       host = "127.0.0.1";
