@@ -1,0 +1,33 @@
+# herdr config for non-NixOS machines.
+# Mirrors nixos/modules/features/herdr/defaults.nix.
+# Reload after editing: herdr server reload-config (or prefix+shift+r).
+
+[ui.sound]
+enabled = false
+
+[keys]
+# Vim-style pane movement (h/j/k/l). Navigate mode uses plain keys;
+# focus uses prefix, plus a direct ctrl+alt chord.
+navigate_pane_left = "h"
+navigate_pane_down = "j"
+navigate_pane_up = "k"
+navigate_pane_right = "l"
+focus_pane_left = ["prefix+h", "ctrl+alt+h"]
+focus_pane_down = ["prefix+j", "ctrl+alt+j"]
+focus_pane_up = ["prefix+k", "ctrl+alt+k"]
+focus_pane_right = ["prefix+l", "ctrl+alt+l"]
+
+# Resize without entering resize mode (terminal-dependent chords).
+resize_pane_left = "ctrl+shift+alt+left"
+resize_pane_down = "ctrl+shift+alt+down"
+resize_pane_up = "ctrl+shift+alt+up"
+resize_pane_right = "ctrl+shift+alt+right"
+
+# Jump between the last two panes, and clear the focused pane.
+last_pane = "prefix+comma"
+clear_pane = "prefix+ctrl+k"
+
+# Workspace navigation, mirroring the tab bindings.
+previous_workspace = "prefix+{"
+next_workspace = "prefix+}"
+switch_workspace = "prefix+shift+1..9"
