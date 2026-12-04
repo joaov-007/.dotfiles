@@ -15,7 +15,7 @@
       # settings
       user
       nix
-      nix-ld
+      nixLd
       security
       fonts
       power
