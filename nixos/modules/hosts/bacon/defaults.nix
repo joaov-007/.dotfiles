@@ -15,6 +15,7 @@
       sopsFallback
       litellm
       tor
+      dnscrypt
       doas
     ];
   };
