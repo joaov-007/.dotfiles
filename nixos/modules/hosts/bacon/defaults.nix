@@ -12,6 +12,7 @@
       home
       nixIndexDatabase
       credentials
+      sopsFallback
       litellm
       tor
       doas
