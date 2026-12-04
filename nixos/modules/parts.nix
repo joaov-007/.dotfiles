@@ -10,6 +10,10 @@ in {
   ];
 
   config = {
+    # Repo root, for modules that read tracked files from config/shared.
+    # Relative to this file: nixos/modules/parts.nix -> repo root.
+    _module.args.dotfilesRoot = ../..;
+
     systems = [
       "x86_64-linux"
       "x86_64-darwin"
