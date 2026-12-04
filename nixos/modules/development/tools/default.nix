@@ -4,7 +4,7 @@
   moduleWithSystem,
   ...
 }: {
-  flake.modules.nixos.developmentTools = moduleWithSystem ({pkgs, ...}: {
+  flake.modules.nixos.devTools = moduleWithSystem ({pkgs, ...}: {
     environment.systemPackages = with pkgs; [
       devenv
 
@@ -55,7 +55,7 @@
     ];
   });
 
-  flake.modules.homeManager.developmentTools = moduleWithSystem ({pkgs, ...}: {
+  flake.modules.homeManager.devTools = moduleWithSystem ({pkgs, ...}: {
     imports = with self.modules.homeManager; [
       git
       nvim
