@@ -27,6 +27,12 @@
       python3Packages.netaddr
       python3Packages.passlib
 
+      # Git extras (LFS filters come from the home-manager git module)
+      git-lfs
+      git-crypt
+      git-absorb
+      git-filter-repo
+
       # Search & data
       ripgrep
       fd
