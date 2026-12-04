@@ -1,3 +1,4 @@
+onboarding = false
 # herdr config for non-NixOS machines.
 # Mirrors nixos/modules/features/herdr/defaults.nix.
 # Reload after editing: herdr server reload-config (or prefix+shift+r).
