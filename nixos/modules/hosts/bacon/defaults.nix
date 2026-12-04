@@ -17,6 +17,7 @@
       tor
       dnscrypt
       doas
+      tailscale
     ];
   };
 }
