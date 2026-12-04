@@ -1,6 +1,5 @@
 {
   self,
-  inputs,
   moduleWithSystem,
   ...
 }: {
@@ -60,8 +59,7 @@
       git
       nvim
       pi
-      opencode
-      sharedSkills
+      herdr
     ];
 
     programs.lazygit = {
@@ -71,10 +69,6 @@
     programs.devenv = {
       enable = true;
       enableBashIntegration = true;
-    };
-    programs.herdr = {
-      enable = true;
-      package = inputs.herdr-nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
     };
   });
 }
