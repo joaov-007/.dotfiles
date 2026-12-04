@@ -25,6 +25,7 @@
       xdg
       flatpak
       librewolf
+      helium
     ];
   };
 }
