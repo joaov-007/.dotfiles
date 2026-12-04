@@ -1,8 +1,0 @@
-# linux-specific packages (pacman on Arch)
-fzf
-ripgrep
-fd
-bat
-eza
-zip
-unzip
