@@ -25,6 +25,11 @@
       EDITOR = "nvim";
       VISUAL = "nvim";
     };
+    programs.direnv = {
+      enable = true;
+      nix-direnv.enable = true;
+      enableBashIntegration = true;
+    };
     programs.btop.enable = true;
     programs.zoxide.enable = true;
     programs.starship.enable = true;
