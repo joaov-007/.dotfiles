@@ -22,7 +22,7 @@ git branch existing-no-wt
 
 # P0: add/path/remove basics
 p=$("$WT" add feature/a 2>/tmp/wt_smoke_err)
-t "add returns path" test "$p" = "$WT_BASE/repo/feature-a"
+t "add returns path" test "$p" = "$WT_BASE/feature-a/repo"
 t "add creates dir" test -d "$p"
 t "add stdout clean" test "$(printf '%s\n' "$p" | wc -l | tr -d ' ')" = "1"
 
