@@ -1,7 +1,7 @@
 # LibreWolf (Flatpak) UI colors from the Stylix palette.
 # No extension needed: a userChrome.css is written into each existing
 # LibreWolf profile on home-manager switch. Restart LibreWolf to see changes.
-{...}: {
+{inputs, ...}: {
   flake.modules.homeManager.librewolf = {
     config,
     lib,
@@ -47,10 +47,10 @@
       }
     '';
 
-    userJs = pkgs.writeText "stylix-librewolf-user.js" ''
-      // Stylix: load userChrome.css
-      user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
-    '';
+    # Betterfox user.js from the `betterfox` flake input (pinned in flake.lock).
+    # It already sets toolkit.legacyUserProfileCustomizations.stylesheets = true,
+    # which loads the userChrome.css above.
+    userJs = "${inputs.betterfox}/user.js";
   in {
     home.activation.librewolfStylix = lib.hm.dag.entryAfter ["writeBoundary"] ''
       base="$HOME/.var/app/io.gitlab.librewolf-community/.librewolf"
@@ -59,10 +59,10 @@
           [ -f "$p/prefs.js" ] || continue
           run mkdir -p "$p/chrome"
           run install -m 0644 ${userChrome} "$p/chrome/userChrome.css"
-          if [ ! -e "$p/user.js" ] || grep -q "Stylix: load userChrome.css" "$p/user.js"; then
+          if [ ! -e "$p/user.js" ] || grep -q "Betterfox" "$p/user.js"; then
             run install -m 0644 ${userJs} "$p/user.js"
           else
-            echo "librewolf-stylix: $p/user.js exists and is not ours; add the userChrome pref by hand" >&2
+            echo "librewolf-stylix: $p/user.js exists and is not ours; replace it with the Betterfox user.js by hand" >&2
           fi
         done
       else
