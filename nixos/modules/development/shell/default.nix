@@ -1,5 +1,5 @@
 {moduleWithSystem, ...}: {
-  flake.modules.homeManager.shell = moduleWithSystem ({pkgs, ...}: {
+  flake.modules.homeManager.devShell = moduleWithSystem ({pkgs, ...}: {
     home.packages = with pkgs; [
       yt-dlp
       blesh

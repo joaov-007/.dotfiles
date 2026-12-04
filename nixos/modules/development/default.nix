@@ -3,17 +3,19 @@
   moduleWithSystem,
   ...
 }: {
+  # Metagroup: everything a development host and user need.
+  # Subgroups live next to their features: tools/, shell/, containers/.
   flake.modules.nixos.development = moduleWithSystem ({...}: {
     imports = with self.modules.nixos; [
-      podman
-      developmentTools
+      devTools
+      devContainers
     ];
   });
 
   flake.modules.homeManager.development = moduleWithSystem ({...}: {
     imports = with self.modules.homeManager; [
-      developmentTools
-      shell
+      devTools
+      devShell
     ];
   });
 }
