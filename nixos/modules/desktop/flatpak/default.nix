@@ -45,5 +45,10 @@
         XCURSOR_SIZE = "20";
       };
     };
+
+    services.flatpak.overrides.settings."io.gitlab.librewolf-community" = {
+      Context.devices = ["all"];
+      Context.sockets = ["pipewire"];
+    };
   };
 }
