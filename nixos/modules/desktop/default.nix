@@ -10,7 +10,7 @@
       niri
       flatpak
       seahorse
-      network-files
+      networkFiles
     ];
   in {
     imports = modules;

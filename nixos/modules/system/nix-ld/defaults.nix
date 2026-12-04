@@ -1,5 +1,5 @@
 {moduleWithSystem, ...}: {
-  flake.modules.nixos.nix-ld = moduleWithSystem ({pkgs, ...}: {
+  flake.modules.nixos.nixLd = moduleWithSystem ({pkgs, ...}: {
     programs = {
       nix-ld = {
         enable = true;

@@ -1,5 +1,5 @@
 {...}: {
-  flake.modules.nixos.network-files = {pkgs, ...}: {
+  flake.modules.nixos.networkFiles = {pkgs, ...}: {
     # Nautilus "Network" browsing (SMB/WebDAV/SFTP hosts via mDNS/DNS-SD)
     services.avahi = {
       enable = true;
