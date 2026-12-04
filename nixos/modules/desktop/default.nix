@@ -24,6 +24,7 @@
       udiskie
       xdg
       flatpak
+      librewolf
     ];
   };
 }
