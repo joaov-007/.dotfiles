@@ -57,6 +57,11 @@
 
     herdr-nix.url = "github:herdrdev/herdr-nix";
 
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     pure-bash = {
       url = "github:krashikiworks/pure-prompt-bash";
       flake = false;
