@@ -18,6 +18,9 @@ rebuild:
 check:
     nix flake check --no-build '{{flake}}'
 
+update:
+    nix flake update
+
 # copy Bitwarden items into encrypted /var/lib/credentials (rbw prompt)
 sync:
     credentials-sync
