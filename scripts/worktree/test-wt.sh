@@ -52,15 +52,15 @@ REPO="$TMPROOT/repo"
 new_repo "$REPO"
 cd "$REPO"
 out="$($WT add -b feat/a)"
-assert_eq "add prints path" "$WT_BASE/repo/feat-a" "$out"
+assert_eq "add prints path" "$WT_BASE/feat-a/repo" "$out"
 if test -d "$out"; then echo "ok - add created dir"; pass=$((pass+1)); else echo "not ok - add created dir"; fail=$((fail+1)); fi
 
 out2="$($WT path feat/a)"
-assert_eq "path returns path" "$WT_BASE/repo/feat-a" "$out2"
+assert_eq "path returns path" "$WT_BASE/feat-a/repo" "$out2"
 
 # idempotent add
 out3="$($WT add -b feat/a 2>/dev/null)"
-assert_eq "idempotent add returns path" "$WT_BASE/repo/feat-a" "$out3"
+assert_eq "idempotent add returns path" "$WT_BASE/feat-a/repo" "$out3"
 
 # list --status
 status="$($WT list --status)"
@@ -70,7 +70,7 @@ assert_contains "list --status has clean" "$status" "clean"
 # remove
 rmout="$($WT remove feat/a)"
 assert_contains "remove reports removed" "$rmout" "removed:"
-if test ! -d "$WT_BASE/repo/feat-a"; then echo "ok - removed dir gone"; pass=$((pass+1)); else echo "not ok - removed dir gone"; fail=$((fail+1)); fi
+if test ! -d "$WT_BASE/feat-a/repo"; then echo "ok - removed dir gone"; pass=$((pass+1)); else echo "not ok - removed dir gone"; fail=$((fail+1)); fi
 
 # missing branch suggests -b
 set +e
@@ -144,7 +144,7 @@ if test ! -d "$TMPROOT/custom dir/wt"; then echo "ok - space fallback removed"; 
 # refuse removing current worktree (linked)
 cd "$REPO"
 $WT add -b feat/current-test >/dev/null
-cd "$WT_BASE/repo/feat-current-test"
+cd "$WT_BASE/feat-current-test/repo"
 set +e
 err="$($WT remove feat/current-test 2>&1 >/dev/null)"
 rc=$?
@@ -156,7 +156,7 @@ $WT remove feat/current-test >/dev/null
 
 # list --status shows dirty
 $WT add -b feat/dirty >/dev/null
-echo dirty > "$WT_BASE/repo/feat-dirty/dirty.txt"
+echo dirty > "$WT_BASE/feat-dirty/repo/dirty.txt"
 status="$($WT list --status)"
 assert_contains "list --status dirty" "$status" "dirty"
 $WT remove -f feat/dirty >/dev/null
