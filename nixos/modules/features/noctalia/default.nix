@@ -1,5 +1,5 @@
-{inputs, ...}: {
-  flake.noctaliaSettings = {
+{inputs, ...}: let
+  settings = {
     shell.niri_overview_type_to_launch_enabled = true;
     shell.launch_apps_as_systemd_services = true;
     # Fully-qualified plugin ids ("<author>/<plugin>"). Noctalia 5 reads this
@@ -12,6 +12,15 @@
       community_ids = ["obsidian"];
     };
   };
+in {
+  perSystem = {pkgs, ...}: {
+    packages.noctalia =
+      (inputs.wrappers-modules.lib.wrapModule {
+        imports = [inputs.wrappers-modules.wrapperModules.noctalia-shell];
+        inherit pkgs settings;
+        package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      }).wrapper;
+  };
 
   flake.modules.homeManager.noctalia = {pkgs, ...}: {
     imports = [
@@ -21,7 +30,7 @@
     programs.noctalia = {
       enable = true;
       settings =
-        inputs.self.noctaliaSettings
+        settings
         // {
           # The plugin defaults to ~/.config/niri/config.kdl, which is not
           # deployed. Point it at the config the niri session actually loads.
