@@ -8,7 +8,10 @@
     };
 
     # Optional: wireless Android integration (KDE Connect protocol)
-    programs.kdeconnect.enable = true; # opens TCP/UDP 1714-1764
+    programs.kdeconnect = {
+      enable = true;
+      openFirewall = false; # no 1714-1764 on all interfaces; open per interface if needed
+    };
 
     # Optional: iPhone (AFC) via gvfs
     services.usbmuxd.enable = true;
