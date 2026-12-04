@@ -1,0 +1,11 @@
+# sops recipients for the bacon fallback secrets.
+# Replace AGE_PUBLIC_KEY with the `age1...` line from `age-keygen -o`.
+# The private key is TPM-sealed on bacon (see modules/security/sops/default.nix).
+keys:
+  - &bacon age1t29jdekqaqrksnrfqzlxmlhseavntuppaj2g2gx9t8m8j6m4kq0savmjqs
+
+creation_rules:
+  - path_regex: secrets/[^/]+\.yaml$
+    key_groups:
+      - age:
+          - *bacon
