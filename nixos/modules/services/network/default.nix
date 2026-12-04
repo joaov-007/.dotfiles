@@ -30,6 +30,12 @@
       # iPhone
       ifuse
       libimobiledevice
+
+      # DNS debugging
+      bind # dig, nslookup
+      ldns # drill
+      dog
+      doggo
     ];
   };
 }
