@@ -12,7 +12,8 @@
     services.dnscrypt-proxy = {
       enable = true;
       settings = {
-        listen_addresses = ["127.0.0.1:53"];
+        listen_addresses = ["127.0.0.1:53" "[::1]:53"];
+        block_ipv6 = true; # no IPv6 internet here: answer AAAA locally, avoid timeouts
         server_names = [
           "quad9-dnscrypt-ip4-nofilter-pri" # DNSSEC, no filtering, no client IP logs (vendor claim)
           "dnsforge.de-nofilter" # DNSSEC, non-logging (operator claim)
@@ -25,7 +26,7 @@
     };
 
     networking.networkmanager.dns = "none";
-    networking.nameservers = ["127.0.0.1"];
+    networking.nameservers = ["127.0.0.1" "::1"];
     services.resolved.enable = false;
   };
 }
