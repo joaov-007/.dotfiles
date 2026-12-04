@@ -4,6 +4,11 @@
   ...
 }: {
   flake.modules.nixos.devTools = moduleWithSystem ({pkgs, ...}: {
+    programs.nh = {
+      enable = true;
+      flake = "/home/joaov/.dotfiles/nixos"; # sets NH_OS_FLAKE
+    };
+
     environment.systemPackages = with pkgs; [
       devenv
 
