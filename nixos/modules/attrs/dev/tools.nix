@@ -1,5 +1,6 @@
 {
   self,
+  inputs,
   moduleWithSystem,
   ...
 }: {
@@ -54,7 +55,7 @@
     ];
   });
 
-  flake.modules.homeManager.developmentTools = moduleWithSystem ({...}: {
+  flake.modules.homeManager.developmentTools = moduleWithSystem ({pkgs, ...}: {
     imports = with self.modules.homeManager; [
       git
       nvim
@@ -71,6 +72,9 @@
       enable = true;
       enableBashIntegration = true;
     };
-    programs.herdr.enable = true;
+    programs.herdr = {
+      enable = true;
+      package = inputs.herdr-nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
+    };
   });
 }
