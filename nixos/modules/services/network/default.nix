@@ -14,6 +14,9 @@
     services.usbmuxd.enable = true;
 
     environment.systemPackages = with pkgs; [
+      # Cross-platform file/text sharing on the local network (no account)
+      localsend
+
       # Android over MTP (gvfs already provides the libmtp udev rules)
       libmtp
       android-tools # adb, for debugging/transfers
