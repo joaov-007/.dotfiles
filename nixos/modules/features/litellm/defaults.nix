@@ -28,10 +28,7 @@
     #   order 2 = other cloud/subscription providers (tried when order 1 fails)
     #   fallback chain = Ollama first, then every cloud group
     # Local models are the first fallback, so a request goes to Ollama before
-    # any cloud provider. The free-tier aggregators (:4100 Free-LLM Router and
-    # :3001 FreeLLMAPI) were dropped on 2026-12-01: :4100 has no service at all
-    # and :3001 kept rejecting LiteLLM's key, and the user asked for local to
-    # be preferred instead.
+    # any cloud provider.
 
     #
     # https://docs.litellm.ai/docs/routing (Deployment Ordering / Cooldowns)
@@ -117,7 +114,7 @@
         model = "fireworks_ai/accounts/fireworks/models/llama-v3p1-8b-instruct";
         key = "FIREWORKS_AI_API_KEY";
       }
-      # Verified via free-llm.com: permanent free Flash tier, no card.
+      # Permanent free Flash tier, no card.
       {
         name = "cloud-zai";
         model = "openai/glm-4.7-flash";
