@@ -7,7 +7,23 @@
   }: {
     powerManagement = {
       enable = true;
-      powertop.enable = true;
+      powertop = {
+        enable = true;
+        # powertop --auto-tune also suspends USB HID devices, which drops mice
+        # and keyboards every few seconds. Re-enable power for any USB device
+        # that exposes a HID interface (class 03) after tuning runs.
+        postStart = ''
+          for dev in /sys/bus/usb/devices/*; do
+            [ -w "$dev/power/control" ] || continue
+            for iface in "$dev":*; do
+              if [ -r "$iface/bInterfaceClass" ] && [ "$(cat "$iface/bInterfaceClass")" = 03 ]; then
+                echo on > "$dev/power/control"
+                break
+              fi
+            done
+          done
+        '';
+      };
     };
     services.thermald.enable = true;
 
