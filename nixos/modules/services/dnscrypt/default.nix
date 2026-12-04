@@ -20,7 +20,7 @@
         require_dnssec = true;
         require_nolog = true;
         require_nofilter = true; # blocking is done locally by the blocklist below
-        blocked_names_file = "${blocklist}";
+        blocked_names.blocked_names_file = "${blocklist}";
       };
     };
 
