@@ -1,0 +1,9 @@
+# DNS allowlist for dnscrypt-proxy (bypasses the ad/tracker blocklist).
+#
+# One domain per line. Lines starting with # are comments.
+# Example (not active):
+#   example.com
+#   *.example.com
+#
+# Only add a domain after a site breaks and you confirm the blocklist is the cause.
+# Keep entries as narrow as possible; each one lets that domain's ads and trackers through.
