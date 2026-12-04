@@ -16,6 +16,12 @@
     # Optional: iPhone (AFC) via gvfs
     services.usbmuxd.enable = true;
 
+    # LocalSend discovery and transfers (TCP + UDP)
+    networking.firewall = {
+      allowedTCPPorts = [53317];
+      allowedUDPPorts = [53317];
+    };
+
     environment.systemPackages = with pkgs; [
       # Android over MTP (gvfs already provides the libmtp udev rules)
       libmtp
