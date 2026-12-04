@@ -9,7 +9,7 @@
       daemon.settings.MaxThreads = "4"; # cap so a scan doesn't steal all cores
       updater.enable = true;
       scanner.enable = true;
-      scanner.scanDirectories = ["/home/joaov/Downloads"];
+      scanner.scanDirectories = ["/home/joaov/Downloads" "/home/joaov/Documents/"];
       fangfrisch.enable = true; # sanesecurity, urlhaus, securiteinfo
     };
 
