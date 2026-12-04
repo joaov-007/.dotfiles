@@ -1,4 +1,4 @@
-{moduleWithSystem, ...}: {
+{moduleWithSystem, dotfilesRoot, ...}: {
   flake.modules.homeManager.pi = moduleWithSystem ({
     pkgs,
     self',
@@ -97,7 +97,7 @@
     fffExtension = "${self'.packages.pi-fff}/lib/node_modules/@ff-labs/pi-fff/src/index.ts";
 
     portableSettings = builtins.fromJSON (
-      builtins.readFile ../../../../config/shared/.pi/agent/settings.json
+      builtins.readFile (dotfilesRoot + "/config/shared/.pi/agent/settings.json")
     );
 
     portablePackages = portableSettings.packages or [];
