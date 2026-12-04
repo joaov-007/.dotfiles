@@ -19,6 +19,7 @@
       security
       fonts
       power
+      firmware
     ];
   in {
     imports =
