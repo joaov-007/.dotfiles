@@ -234,6 +234,24 @@
         "type": "gitlab"
       }
     },
+    "helium-nix": {
+      "inputs": {
+        "nixpkgs": "nixpkgs"
+      },
+      "locked": {
+        "lastModified": 1796351659,
+        "narHash": "sha256-D3AJpU7TN+CdJtzibNRUG9MqJhifpaHSQwKQtn46VW0=",
+        "owner": "madebycli",
+        "repo": "helium-nix",
+        "rev": "a8f74e9ea1d76860ee1a981e252e79270b1f30e8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "madebycli",
+        "repo": "helium-nix",
+        "type": "github"
+      }
+    },
     "herdr-nix": {
       "inputs": {
         "flake-utils": "flake-utils",
@@ -440,6 +458,22 @@
         "type": "github"
       }
     },
+    "nixpkgs_4": {
+      "locked": {
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "noctalia": {
       "inputs": {
         "nixpkgs": [
@@ -541,6 +575,7 @@
       "inputs": {
         "betterfox": "betterfox",
         "flake-parts": "flake-parts",
+        "helium-nix": "helium-nix",
         "herdr-nix": "herdr-nix",
         "home-manager": "home-manager",
         "import-tree": "import-tree",
