@@ -11,7 +11,7 @@
   }: {
     users.mutableUsers = false;
 
-    users.users.root.hashedPassword = "$y$j9T$Bl5EmI6hWVsFAMJ3CTMK1/$wLwMLfvak8ytE5SLvgMELaF6YEeNvjJs//5whbgFzb6";
+    users.users.root.hashedPassword = "!"; # no password login for root; use doas
     users.users.joaov = {
       isNormalUser = true;
       hashedPassword = "$y$j9T$Bl5EmI6hWVsFAMJ3CTMK1/$wLwMLfvak8ytE5SLvgMELaF6YEeNvjJs//5whbgFzb6";
