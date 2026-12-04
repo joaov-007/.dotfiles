@@ -45,5 +45,7 @@ logs:
 lock:
     rbw lock
 
+slow-rebuild: update check rebuild
+
 # full flow after changing a key in Bitwarden
 rotate: sync restart health lock
