@@ -15,6 +15,7 @@
           systemd-boot.enable = true;
           efi.canTouchEfiVariables = true;
           systemd-boot.configurationLimit = 32;
+          systemd-boot.editor = false; # block editing boot entries/kernel params at the menu
         };
 
         kernel.sysctl = {
