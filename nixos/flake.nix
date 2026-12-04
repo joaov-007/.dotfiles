@@ -55,6 +55,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    herdr-nix.url = "github:herdrdev/herdr-nix";
+
     pure-bash = {
       url = "github:krashikiworks/pure-prompt-bash";
       flake = false;
