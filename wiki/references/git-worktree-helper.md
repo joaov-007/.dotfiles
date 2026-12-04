@@ -47,10 +47,11 @@ under one root. It works from any repo.
 ## Layout
 
 ```text
-$WT_BASE/<project-name>/<sanitized-branch>
+$WT_BASE/<sanitized-branch>/<project-name>
 ```
 
-Default base: `~/.cache/git` (override with `WT_BASE`).
+Default base: `~/.cache/git/worktree` (override with `WT_BASE`).
+Example: `feature/login` in `myapp` becomes `~/.cache/git/worktree/feature-login/myapp`.
 
 ## Commands
 
@@ -93,7 +94,8 @@ eval "$(wt init-shell bash)"
 ## Tests
 
 ```bash
-shellcheck -x -S style config/shared/.local/bin/wt scripts/worktree/test-wt.sh
+shellcheck -x -S style config/shared/.local/bin/wt
+bash test/wt-smoke.sh
 bash scripts/worktree/test-wt.sh
 ```
 
