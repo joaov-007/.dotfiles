@@ -63,6 +63,9 @@
 
     herdr-nix.url = "github:herdrdev/herdr-nix";
 
+    # Helium browser (Brave replacement). Keeps its own tested nixpkgs on purpose.
+    helium-nix.url = "github:madebycli/helium-nix";
+
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
