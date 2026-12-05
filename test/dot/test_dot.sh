@@ -199,12 +199,13 @@ host=$(uname -n 2>/dev/null | sed 's/\..*//' | tr '[:upper:]' '[:lower:]') || ho
 [ -n "$os" ] || os=unknown
 [ -n "$host" ] || host=unknown
 write_file "$repo/config/shared/.config/app/conf" "shared"
-write_file "$repo/config/env/common/.config/app/conf" "common"
-write_file "$repo/config/env/$os/.config/app/conf" "os"
-write_file "$repo/config/env/$host/.config/app/conf" "host"
+write_file "$repo/config/$os/.config/app/conf" "os"
+write_file "$repo/config/hosts/$host/.config/app/conf" "host"
+# Legacy env layers must no longer participate, even when they would win.
+write_file "$repo/config/env/$host/.config/app/conf" "legacy"
 run_dot "$repo" "$target" install >/dev/null 2>&1 || fail "install layering exits 0" "command failed"
 got=$(readlink_target "$target/.config/app/conf" || printf '')
-want=$(CDPATH= cd -- "$repo/config/env/$host" && pwd -P)/.config/app/conf
+want=$(CDPATH='' cd -- "$repo/config/hosts/$host" && pwd -P)/.config/app/conf
 assert_eq "$want" "$got" "later layer overrides earlier (host wins)"
 
 # ── feature: backup and restore on remove ──────────────────────────────────
@@ -245,10 +246,10 @@ got=$(readlink_target "$target/.toolrc" || printf '')
 want=$(CDPATH='' cd -- "$repo/config/shared" && pwd -P)/.toolrc
 assert_eq "$want" "$got" "initial install links shared layer"
 
-write_file "$repo/config/env/$os/.toolrc" "os"
+write_file "$repo/config/$os/.toolrc" "os"
 run_dot "$repo" "$target" install >/dev/null 2>&1 || fail "reinstall after higher-priority layer exits 0" "command failed"
 got=$(readlink_target "$target/.toolrc" || printf '')
-want=$(CDPATH= cd -- "$repo/config/env/$os" && pwd -P)/.toolrc
+want=$(CDPATH='' cd -- "$repo/config/$os" && pwd -P)/.toolrc
 assert_eq "$want" "$got" "reinstall relinks to higher-priority layer source"
 
 # ── feature: dry-run makes no changes ──────────────────────────────────────

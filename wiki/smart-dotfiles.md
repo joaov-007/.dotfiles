@@ -41,7 +41,7 @@ ai-review: pending
 # Smart Dotfiles Manager
 
 > [!summary] One-paragraph answer
-> Stop copying the same program config into every OS folder. Keep one copy under `config/shared/<pkg>`, and put only the files that actually differ under `config/env/<os>/<pkg>`. The installer walks layers from broad to specific — shared → env/common → env/$OS → env/$HOST — and the last layer wins. One command installs everything; a second command removes it cleanly.
+> Stop copying the same program config into every OS folder. Keep one copy under `config/shared/`, and put only the files that actually differ under `config/<os>/`. The installer walks layers from broad to specific — shared → $OS → hosts/$HOST — and the last layer wins. One command installs everything; a second command removes it cleanly.
 
 ## Context
 
@@ -62,12 +62,12 @@ dotfiles/
 │   │   │   └── ...
 │   │   └── .local/
 │   │       └── bin/
-│   ├── env/
-│   │   ├── common/        # only files that differ from shared, all OSes
-│   │   ├── linux/         # only files that differ on linux
-│   │   ├── openbsd/
-│   │   ├── freebsd/
-│   │   └── <hostname>/    # machine-specific tweaks
+│   ├── linux/             # only files that differ on linux
+│   ├── macos/
+│   ├── openbsd/
+│   ├── freebsd/
+│   └── hosts/
+│       └── <hostname>/    # machine-specific tweaks
 │   ├── packages/          # programs to install per OS
 │   │   ├── common
 │   │   ├── linux
@@ -82,9 +82,9 @@ Rules:
 
 - `config/shared/` mirrors `$HOME`: `.bashrc` → `~/.bashrc`, `.config/nvim/init.lua` → `~/.config/nvim/init.lua`
 - A program's **full** config lives once under `config/shared/`.
-- `env/<os>/<pkg>` contains **only** the files that differ on that OS, using the same relative path as in shared.
-- Overlays are applied **on top** of shared. If `shared/.config/nvim/init.lua` and `env/linux/.config/nvim/init.lua` both exist, the linux one wins.
-- New OS? Add `env/<newos>/` with only the delta. No redoing shared configs.
+- `config/<os>/` contains **only** the files that differ on that OS, using the same relative path as in shared.
+- Overlays are applied **on top** of shared. If `shared/.config/nvim/init.lua` and `linux/.config/nvim/init.lua` both exist, the linux one wins.
+- New OS? Add `config/<newos>/` with only the delta. No redoing shared configs.
 
 ## The installer
 
@@ -93,7 +93,7 @@ Rules:
 ```sh
 #!/bin/sh
 # dot — layered dotfile installer + per-OS package declarations.
-# Layers (broad → specific): shared -> env/common -> env/$OS -> env/$HOST.
+# Layers (broad → specific): shared -> $OS -> hosts/$HOST.
 # Later layers override earlier ones.
 
 set -eu
@@ -105,7 +105,7 @@ OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
 HOST="$(hostname | sed 's/\..*//' | tr '[:upper:]' '[:lower:]')"
 TARGET="${DOTFILES_TARGET:-$HOME}"
 
-LAYERS="shared env/common env/$OS env/$HOST"
+LAYERS="shared $OS hosts/$HOST"
 
 command -v realpath >/dev/null 2>&1 || { echo "realpath required"; exit 1; }
 
@@ -332,22 +332,22 @@ Only do this for files you trust; review `config/system/` before running as root
 
 ### 6. Keep using stow (optional)
 
-If you prefer stow itself, keep the same folder layout (`shared/` + `env/<os>/`) and run:
+If you prefer stow itself, keep the same folder layout (`shared/` + `<os>/` + `hosts/<host>/`) and run:
 
 ```sh
-stow -d config -t $HOME shared
-stow -d config -t $HOME env/common
-stow -d config -t $HOME env/linux
+stow -d config -t "$HOME" shared
+stow -d config -t "$HOME" linux
+stow -d config/hosts -t "$HOME" "$(hostname -s)"
 ```
 
 The order matters: later stow runs overwrite conflicting symlinks. `bin/dot` does this layering for you without stow's conflict errors.
 
 ### 7. Pin a layer order
 
-If you want env/common to override shared (unusual, but possible), reorder `LAYERS`:
+If you want OS files to override host-specific files (unusual, but possible), reorder `LAYERS`:
 
 ```sh
-LAYERS="shared env/$OS env/common env/$HOST"
+LAYERS="shared hosts/$HOST $OS"
 ```
 
 Last listed wins.
@@ -365,7 +365,7 @@ readlink ~/.config/nvim/init.lua
 # → /home/joaov/.dotfiles/config/shared/.config/nvim/init.lua
 
 # confirm a linux override won
-readlink ~/.bashrc   # on linux shows env/linux/.bashrc
+readlink ~/.bashrc   # on linux shows config/linux/.bashrc
 
 # list all dot-managed symlinks
 find ~ -type l -lname "$DOTFILES/*"
