@@ -49,6 +49,7 @@
 
       # Docs
       pandoc
+      tealdeer # Rust implementation of tldr
 
       # Formatters
       nixfmt

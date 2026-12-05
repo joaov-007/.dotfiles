@@ -5,16 +5,21 @@
     lib,
     ...
   }: let
-    home = self.nixosConfigurations.bacon.config.home-manager.users.joaov;
+    bacon = self.nixosConfigurations.bacon.config;
+    home = bacon.home-manager.users.joaov;
     installed = name:
       builtins.any (p: (p.pname or "") == name) home.home.packages;
+    systemInstalled = name:
+      builtins.any (p: (p.pname or "") == name) bacon.environment.systemPackages;
     neovimInstalled =
       builtins.any (p: lib.hasInfix "neovim" (p.pname or "")) home.home.packages;
   in {
     # Pure config assertions: no NixOS closure build, so they can run on any
     # system supported by the pinned nixpkgs (x86_64-darwin was dropped in 26.11).
     checks = lib.optionalAttrs (system != "x86_64-darwin") {
-      dev-tooling = assert lib.asserts.assertMsg neovimInstalled
+      dev-tooling = assert lib.asserts.assertMsg (systemInstalled "tealdeer")
+      "tealdeer must provide the Rust tldr client in the system profile";
+      assert lib.asserts.assertMsg neovimInstalled
       "Neovim must be available in the user profile";
       assert lib.asserts.assertMsg (installed "nixd")
       "nixd must be available for Nix language support";
