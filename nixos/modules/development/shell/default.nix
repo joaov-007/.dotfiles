@@ -1,4 +1,8 @@
-{moduleWithSystem, inputs, ...}: {
+{
+  moduleWithSystem,
+  inputs,
+  ...
+}: {
   flake.modules.homeManager.devShell = moduleWithSystem ({pkgs, ...}: {
     home.packages = with pkgs; [
       yt-dlp
