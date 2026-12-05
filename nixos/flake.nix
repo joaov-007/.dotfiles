@@ -1,5 +1,5 @@
 {
-  description = "Bacon Nixos Configs for personal prefs for a dev";
+  description = "Personal NixOS and Home Manager configuration for bacon";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -78,6 +78,11 @@
   };
 
   outputs = inputs:
-    inputs.flake-parts.lib.mkFlake {inherit inputs;}
-    (inputs.import-tree ./modules);
+    inputs.flake-parts.lib.mkFlake {inherit inputs;} {
+      imports = [
+        (inputs.import-tree ./modules)
+        (inputs.import-tree ./hosts)
+        (inputs.import-tree ./checks)
+      ];
+    };
 }
