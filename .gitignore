@@ -76,3 +76,4 @@ result-*
 /apps/*/*/*.build
 /apps/*/*/*.quadlets
 /apps/*/*/.quadlet-gen.*
+config/shared/.config/nvim/nvim-spec.md
