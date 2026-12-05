@@ -291,6 +291,7 @@
     cloudFallbackChain = [
       "cloud-free"
       "cloud-kilo-nemotron"
+      "cloud-llm7"
       "cloud-nemotron"
       "cloud-openrouter"
       "cloud-gemma"
@@ -459,6 +460,12 @@
             model: openai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
             api_base: https://api.kilo.ai/api/gateway/v1
             api_key: ""
+            timeout: 30
+        - model_name: cloud-llm7
+          litellm_params:
+            model: openai/default
+            api_base: https://api.llm7.io/v1
+            api_key: sk-no-key
             timeout: 30
 
         # Cloud deployments with user-owned keys. Missing keys fail once and
@@ -640,6 +647,7 @@
         "cloud-ovh-gpt-oss"
         "cloud-ovh-gpt-oss-small"
         "cloud-kilo-nemotron"
+        "cloud-llm7"
         "large-context"
       ]
       ++ map (m: m.name) cloudModels
