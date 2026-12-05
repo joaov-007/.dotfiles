@@ -1,18 +1,9 @@
-{
-  self,
-  inputs,
-  ...
-}: {
-  flake.modules.nixos.core = {
-    pkgs,
-    lib,
-    ...
-  }: let
-    modules = with self.modules.nixos; [
+{self, ...}: {
+  flake.modules.nixos.core = {pkgs, ...}: {
+    imports = with self.modules.nixos; [
       boot
       locale
       audio
-      # settings
       user
       nix
       nixLd
@@ -21,11 +12,6 @@
       power
       firmware
     ];
-  in {
-    imports =
-      [
-      ]
-      ++ modules;
     environment.systemPackages = with pkgs; [
       gzip
       util-linux
