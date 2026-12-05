@@ -1,54 +1,92 @@
-# Daily commands for the bacon host. No passwords here: sudo/doas and
-# Bitwarden prompt you yourself (pinentry / terminal).
-#
-#   just             list recipes
-#   just rotate      after changing a key in Bitwarden: sync + restart + check
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+# Maintenance commands for the bacon host. Override with HOST=<hostname>.
+# Authentication remains interactive through doas, rbw, or pinentry.
 
 host := env("HOST", "bacon")
 flake := justfile_directory()
+target := flake + "#" + host
 
 default:
     @just --list
 
-# Apply the NixOS configuration (doas prompt)
-rebuild:
-    doas nixos-rebuild switch --flake '{{flake}}#{{host}}'
+# Build the host closure without activating it.
+[group('nixos')]
+build:
+    nixos-rebuild build --flake '{{target}}'
 
-# Evaluate the flake and run checks without building
-check:
+# Activate the host configuration and add a boot entry.
+[group('nixos')]
+switch:
+    doas nixos-rebuild switch --flake '{{target}}'
+
+# Activate the host configuration without adding a boot entry.
+[group('nixos')]
+test:
+    doas nixos-rebuild test --flake '{{target}}'
+
+# Apply the host configuration on the next boot only.
+[group('nixos')]
+boot:
+    doas nixos-rebuild boot --flake '{{target}}'
+
+# Check Nix formatting and evaluate all flake checks without building.
+[group('quality')]
+check: fmt-check
     nix flake check --no-build '{{flake}}'
 
-# Format all Nix files
+# Format all Nix files.
+[group('quality')]
 fmt:
     nix fmt .
 
-# Update all flake inputs
+# Check Nix formatting without modifying files.
+[group('quality')]
+fmt-check:
+    nix fmt . -- --check
+
+# Update all flake inputs.
+[group('updates')]
 update:
-    nix flake update
+    nix flake update '{{flake}}'
 
-# Copy Bitwarden items into encrypted /var/lib/credentials (rbw prompt)
-sync:
-    credentials-sync
+# Update inputs, validate the flake, and activate the result.
+[group('updates')]
+upgrade: update check switch
 
-# Restart LiteLLM so it loads the new credentials (sudo prompt)
+# Restart LiteLLM to reload credentials.
+[group('services')]
 restart:
-    sudo systemctl restart litellm
+    doas systemctl restart litellm
 
-# Show LiteLLM service state
+# Show the LiteLLM service state.
+[group('services')]
 status:
     systemctl status litellm --no-pager
 
-# Check Ollama and LiteLLM are answering
+# Check that Ollama and LiteLLM are responding.
+[group('services')]
 health:
     litellm-health-check
 
-# Show the last 100 LiteLLM log lines
+# Show the last 100 LiteLLM log lines.
+[group('services')]
 logs:
     journalctl -u litellm -n 100 --no-pager
 
-# Lock the Bitwarden vault cache
+# Copy Bitwarden items into encrypted /var/lib/credentials.
+[group('credentials')]
+sync:
+    credentials-sync
+
+# Lock the Bitwarden vault cache.
+[group('credentials')]
 lock:
     rbw lock
 
-# Run the full flow after changing a key in Bitwarden
+# Reload credentials, verify service health, and lock the vault.
+[group('credentials')]
 rotate: sync restart health lock
+
+# Backward-compatible name for the switch workflow.
+alias rebuild := switch
