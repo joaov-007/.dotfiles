@@ -1,4 +1,4 @@
-{moduleWithSystem, ...}: {
+{moduleWithSystem, inputs, ...}: {
   flake.modules.homeManager.devShell = moduleWithSystem ({pkgs, ...}: {
     home.packages = with pkgs; [
       yt-dlp
@@ -32,10 +32,12 @@
     };
     programs.btop.enable = true;
     programs.zoxide.enable = true;
-    programs.starship.enable = true;
     programs.bash = {
       enable = true;
-      initExtra = "source ${pkgs.blesh}/share/blesh/ble.sh";
+      initExtra = ''
+        source ${pkgs.blesh}/share/blesh/ble.sh
+        source ${inputs.pure-bash}/pure.bash
+      '';
     };
     services.ssh-agent.enable = true;
     programs.atuin = {
