@@ -347,8 +347,8 @@ init() {
     HOST=$(printf '%s' "${DOTFILES_HOST:-$(uname -n 2>/dev/null | sed 's/\..*//' || printf unknown)}" | tr '[:upper:]' '[:lower:]')
     [ -n "$HOST" ] || HOST=unknown
     TARGET=${DOTFILES_TARGET:-$HOME}
-    # Requested model: shared + OS + host override. Keep env/* fallbacks for migration.
-    LAYERS="shared $OS hosts/$HOST env/common env/$OS env/$HOST"
+    # Layers: shared base, OS overlay, then machine-specific overrides.
+    LAYERS="shared $OS hosts/$HOST"
 
     need_cmd dirname; need_cmd basename; need_cmd find; need_cmd sed; need_cmd tr; need_cmd uname
     have_cmd readlink && _HAVE_READLINK=1 || _HAVE_READLINK=0
