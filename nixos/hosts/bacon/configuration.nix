@@ -2,7 +2,6 @@
   flake.modules.nixos.bacon = {
     pkgs,
     lib,
-    config,
     ...
   }: {
     imports = [
@@ -11,36 +10,39 @@
       inputs.self.modules.nixos.openbot
     ];
 
-    networking.hostName = "bacon";
+    networking = {
+      hostName = "bacon";
+      networkmanager.enable = true;
+      firewall = {
+        allowedTCPPorts = [];
+        allowedUDPPorts = [];
+      };
+    };
 
-    networking.networkmanager.enable = true;
+    services = {
+      libinput.enable = true;
+      udisks2.enable = true;
+      openssh = {
+        enable = lib.mkForce false;
+        package = pkgs.openssh;
+      };
+    };
 
-    services.libinput.enable = true;
+    environment.systemPackages = [pkgs.file];
 
-    services.udisks2.enable = true;
-
-    environment.systemPackages = with pkgs; [
-      file
-    ];
-
-    # Some programs need SUID wrappers, can be configured further or are
-    # started in user sessions.
-    programs.mtr.enable = true;
-    programs.gnupg.agent = {
-      enable = true;
-      enableSSHSupport = true;
+    # Programs that need SUID wrappers or user-session agents.
+    programs = {
+      mtr.enable = true;
+      gnupg.agent = {
+        enable = true;
+        enableSSHSupport = true;
+      };
     };
 
     nixpkgs.overlays = [
       inputs.nur.overlays.default
       inputs.neovim-nightly.overlays.default
     ];
-
-    services.openssh.enable = lib.mkForce false;
-    services.openssh.package = pkgs.openssh;
-
-    networking.firewall.allowedTCPPorts = [];
-    networking.firewall.allowedUDPPorts = [];
 
     system.copySystemConfiguration = lib.mkForce false;
   };
