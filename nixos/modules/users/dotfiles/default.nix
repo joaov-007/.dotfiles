@@ -29,6 +29,7 @@
     # they are never linked from the repo.
     unmanaged = [
       ".config/git/config" # programs.git generates this file
+      ".config/noctalia/config.toml" # programs.noctalia imports and generates this file
     ];
 
     # Files and directories outside .config that are part of the config.
