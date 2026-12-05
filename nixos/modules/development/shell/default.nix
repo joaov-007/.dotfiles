@@ -24,6 +24,8 @@
     home.sessionVariables = {
       EDITOR = "nvim";
       VISUAL = "nvim";
+      # GNOME Keyring's SSH agent (gcr), not the plain ssh-agent
+      SSH_AUTH_SOCK = "$XDG_RUNTIME_DIR/gcr/ssh";
     };
     programs.direnv = {
       enable = true;
@@ -39,7 +41,7 @@
         source ${inputs.pure-bash}/pure.bash
       '';
     };
-    services.ssh-agent.enable = true;
+    services.ssh-agent.enable = false;
     programs.atuin = {
       enable = true;
       enableBashIntegration = true;
