@@ -10,42 +10,47 @@ flake := justfile_directory()
 default:
     @just --list
 
-# apply the NixOS config (doas prompt)
+# Apply the NixOS configuration (doas prompt)
 rebuild:
     doas nixos-rebuild switch --flake '{{flake}}#{{host}}'
 
-# evaluate the flake without building (fast sanity check)
+# Evaluate the flake and run checks without building
 check:
     nix flake check --no-build '{{flake}}'
 
+# Format all Nix files
+fmt:
+    nix fmt .
+
+# Update all flake inputs
 update:
     nix flake update
 
-# copy Bitwarden items into encrypted /var/lib/credentials (rbw prompt)
+# Copy Bitwarden items into encrypted /var/lib/credentials (rbw prompt)
 sync:
     credentials-sync
 
-# restart LiteLLM so it loads the new credentials (sudo prompt)
+# Restart LiteLLM so it loads the new credentials (sudo prompt)
 restart:
     sudo systemctl restart litellm
 
-# show LiteLLM service state
+# Show LiteLLM service state
 status:
     systemctl status litellm --no-pager
 
-# check Ollama and LiteLLM are answering
+# Check Ollama and LiteLLM are answering
 health:
     litellm-health-check
 
-# last 100 LiteLLM log lines
+# Show the last 100 LiteLLM log lines
 logs:
     journalctl -u litellm -n 100 --no-pager
 
-# lock the Bitwarden vault cache
+# Lock the Bitwarden vault cache
 lock:
     rbw lock
 
 slow-rebuild: update check rebuild
 
-# full flow after changing a key in Bitwarden
+# Run the full flow after changing a key in Bitwarden
 rotate: sync restart health lock
