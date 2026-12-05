@@ -8,7 +8,7 @@
 # OS aliases: darwin->macos, mingw*/msys*/cygwin*->windows
 #
 # Safety: file-level symlinks only, refuses symlink traversal under TARGET,
-# backs up replaced files, dry-run supported, no hidden state.
+# backs up replaced files, transactional adopt with rollback, dry-run supported.
 
 set -eu
 
@@ -20,6 +20,7 @@ TARGET=
 LAYERS=
 DRYRUN=0
 VERBOSE=0
+ADOPT=0
 ACTION=install
 _HAVE_READLINK=0
 
@@ -43,15 +44,17 @@ need_cmd() { have_cmd "$1" || die "required command not found: $1"; }
 
 usage() {
     cat <<'EOF'
-usage: dot [options] [install|remove|status|list-layers]
+usage: dot [options] [install|adopt|remove|status|list-layers]
 
   install, link       link files from config layers into target (default)
+  adopt               import existing target files, then link them safely
   remove, uninstall   remove managed symlinks and restore newest backup
   status              show managed targets and whether they are linked
   list-layers         print resolved layer order for this machine
 
 options:
   -n, --dry-run       show actions without changing anything
+      --adopt         adopt existing files during install
   -v, --verbose       print extra diagnostics
   -t, --target DIR    target root (default: $HOME or DOTFILES_TARGET)
   -c, --config DIR    config root (default: $DOTFILES/config)
@@ -73,6 +76,8 @@ Layout:
 Notes:
   - Links regular files only; symlinks inside config layers are ignored.
   - Refuses to traverse symlinked path components under TARGET.
+  - Adopt writes into the highest-priority layer and backs up both versions.
+  - Source backups use .dotfiles.bak[.N] and are excluded from management.
   - Remove only considers targets implied by resolved layers.
 EOF
 }
@@ -187,6 +192,7 @@ layer_relpath() {
 # Pi writes these at runtime; never link them.
 is_excluded_relpath() {
     case $1 in
+        *.dotfiles.bak|*.dotfiles.bak.[0-9]*) return 0 ;;
         .pi/agent/npm|.pi/agent/npm/*) return 0 ;;
         .pi/agent/git|.pi/agent/git/*) return 0 ;;
         .pi/agent/sessions|.pi/agent/sessions/*) return 0 ;;
@@ -200,15 +206,12 @@ is_excluded_relpath() {
     return 1
 }
 
-link_file() {
-    _layer=$1
-    _file=$2
-    _rel=$(layer_relpath "$_layer" "$_file") || return 0
-    is_excluded_relpath "$_rel" && return 0
-    case $_rel in /*|*/../*|../*|*/..|..|'') die "unsafe relative path: $_layer: $_rel" ;; esac
+link_source() {
+    _rel=$1
+    _src=$2
+    case $_rel in /*|*/../*|../*|*/..|..|'') die "unsafe relative path: $_rel" ;; esac
     check_safe_target_path "$_rel"
 
-    _src=$(resolve_path "$_file")
     _tgt=$TARGET/$_rel
     _dir=$(dirname -- "$_tgt")
 
@@ -240,6 +243,15 @@ link_file() {
     run ln -s -- "$_src" "$_tgt"
 }
 
+link_file() {
+    _layer=$1
+    _file=$2
+    _rel=$(layer_relpath "$_layer" "$_file") || return 0
+    is_excluded_relpath "$_rel" && return 0
+    _src=$(resolve_path "$_file")
+    link_source "$_rel" "$_src"
+}
+
 install_dotfiles() {
     for _layer in $LAYERS; do
         [ -d "$CONFIG/$_layer" ] || continue
@@ -251,6 +263,110 @@ install_dotfiles() {
             link_file "$_layer" "$_file"
         done
     done
+}
+
+build_source_map() {
+    _map_file=$1
+    for _layer in $LAYERS; do
+        [ -d "$CONFIG/$_layer" ] || continue
+        find "$CONFIG/$_layer" \
+            \( -path '*/.pi/agent/npm' -o -path '*/.pi/agent/git' -o -path '*/.pi/agent/sessions' -o -path '*/.pi/agent/tmp' -o -path '*/.pi/agent/logs' -o -path '*/.pi/agent/cache' \) -prune -o \
+            -type f -print | while IFS= read -r _file; do
+            [ -n "$_file" ] || continue
+            _rel=$(layer_relpath "$_layer" "$_file") || continue
+            is_excluded_relpath "$_rel" && continue
+            _src=$(resolve_path "$_file")
+            printf '%s\t%s\n' "$_rel" "$_src" >>"$_map_file"
+        done
+    done
+}
+
+adopt_regular_file() {
+    _rel=$1
+    _src=$2
+    _tgt=$TARGET/$_rel
+    _src_bak=$(backup_path "$_src")
+    _tgt_bak=$(backup_path "$_tgt")
+
+    log "   adopt $_tgt -> $_src"
+    log "   backup $_src -> $_src_bak"
+    log "   backup $_tgt -> $_tgt_bak"
+    if [ "$DRYRUN" -eq 1 ]; then
+        printf 'dry-run: import %s into %s and create symlink\n' "$_tgt" "$_src"
+        return 0
+    fi
+
+    # Copy through a temporary file in the source directory so replacing the
+    # repository file is atomic. Both original versions remain in backups.
+    _src_dir=$(dirname -- "$_src")
+    _src_tmp=$(mktemp "$_src_dir/.dot-adopt.XXXXXX") || die "cannot create adopt temporary file in: $_src_dir"
+    if ! cp -p -- "$_src" "$_src_bak"; then
+        rm -f -- "$_src_tmp" 2>/dev/null || :
+        die "cannot back up source before adopt: $_src"
+    fi
+    if ! cp -p -- "$_tgt" "$_src_tmp"; then
+        rm -f -- "$_src_tmp" 2>/dev/null || :
+        die "cannot copy target for adopt; originals left in place: $_tgt"
+    fi
+    if ! mv -- "$_src_tmp" "$_src"; then
+        rm -f -- "$_src_tmp" 2>/dev/null || :
+        die "cannot replace source with adopted file; previous source backup: $_src_bak"
+    fi
+    if ! mv -- "$_tgt" "$_tgt_bak"; then
+        if ! mv -- "$_src_bak" "$_src"; then
+            warn "could not restore previous source; backup remains at: $_src_bak"
+        fi
+        die "cannot back up target during adopt; target left in place: $_tgt"
+    fi
+    if ! ln -s -- "$_src" "$_tgt"; then
+        if ! mv -- "$_tgt_bak" "$_tgt"; then
+            warn "could not restore target; original remains at: $_tgt_bak"
+        fi
+        if ! mv -- "$_src_bak" "$_src"; then
+            warn "could not restore source; previous source remains at: $_src_bak"
+        fi
+        die "cannot create adopted symlink; rollback attempted for: $_tgt"
+    fi
+    log "   link $_tgt -> $_src"
+}
+
+adopt_file() {
+    _rel=$1
+    _src=$2
+    case $_rel in /*|*/../*|../*|*/..|..|'') die "unsafe relative path: $_rel" ;; esac
+    check_safe_target_path "$_rel"
+    _tgt=$TARGET/$_rel
+
+    if [ -L "$_tgt" ]; then
+        _cur=$(read_link "$_tgt" 2>/dev/null || printf '')
+        if [ "$_cur" = "$_src" ]; then
+            vlog "   ok $_tgt"
+            return 0
+        fi
+    fi
+    if [ -d "$_tgt" ] && [ ! -L "$_tgt" ]; then
+        die "refusing to adopt directory as file: $_tgt"
+    fi
+    if [ -e "$_tgt" ] && [ ! -L "$_tgt" ]; then
+        [ -f "$_tgt" ] || die "refusing to adopt non-regular file: $_tgt"
+        [ "$(resolve_path "$_tgt")" != "$_src" ] || die "source and target are the same file: $_src"
+        adopt_regular_file "$_rel" "$_src"
+    else
+        link_source "$_rel" "$_src"
+    fi
+}
+
+adopt_dotfiles() {
+    _map_file=$(mktemp "${TMPDIR:-/tmp}/dot-adopt.XXXXXX") || die "cannot create temp file"
+    trap 'rm -f -- "$_map_file"' EXIT INT TERM
+    build_source_map "$_map_file"
+    # Adopt only into the effective (last) layer for each relative path.
+    awk -F'\t' '{m[$1]=$2} END{for(k in m) print k"\t"m[k]}' "$_map_file" | sort | while IFS=$(printf '\t') read -r _rel _src; do
+        [ -n "$_rel" ] || continue
+        adopt_file "$_rel" "$_src"
+    done
+    rm -f -- "$_map_file"
+    trap - EXIT INT TERM
 }
 
 remove_link_for_rel() {
@@ -367,6 +483,7 @@ parse_args() {
     while [ $# -gt 0 ]; do
         case $1 in
             -n|--dry-run) DRYRUN=1 ;;
+            --adopt) ADOPT=1 ;;
             -v|--verbose) VERBOSE=1 ;;
             -h|--help) usage; exit 0 ;;
             -t|--target) [ $# -ge 2 ] || die "--target requires a value"; DOTFILES_TARGET=$2; shift ;;
@@ -374,6 +491,7 @@ parse_args() {
             --os) [ $# -ge 2 ] || die "--os requires a value"; DOTFILES_OS=$2; shift ;;
             --host) [ $# -ge 2 ] || die "--host requires a value"; DOTFILES_HOST=$2; shift ;;
             install|link|dotfiles) ACTION=install ;;
+            adopt) ACTION=adopt; ADOPT=1 ;;
             remove|uninstall) ACTION=remove ;;
             status) ACTION=status ;;
             list-layers) ACTION=list-layers ;;
@@ -386,8 +504,14 @@ parse_args() {
 main() {
     parse_args "$@"
     init
+    if [ "$ADOPT" -eq 1 ]; then
+        case $ACTION in install|adopt) ;; *) die "--adopt only applies to install or adopt" ;; esac
+    fi
     case $ACTION in
-        install) install_dotfiles ;;
+        install)
+            if [ "$ADOPT" -eq 1 ]; then adopt_dotfiles; else install_dotfiles; fi
+            ;;
+        adopt) adopt_dotfiles ;;
         remove) remove_dotfiles ;;
         status) status_dotfiles ;;
         list-layers) list_layers ;;

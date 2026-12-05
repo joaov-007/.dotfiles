@@ -295,6 +295,66 @@ run_dot "$repo" "$target" remove >/dev/null 2>&1 || fail "remove with backup cha
 content=$(cat "$target/.testrc" 2>/dev/null || printf '')
 assert_eq "original2" "$content" "remove restores newest backup"
 
+# ── feature: adopt preserves and links an existing target file ─────────────
+new_case adopt_basic
+write_file "$repo/config/shared/.adoptrc" "repository"
+write_file "$target/.adoptrc" "local"
+run_dot "$repo" "$target" adopt >/dev/null 2>&1 || fail "adopt exits 0" "command failed"
+assert_true "adopt turns existing target into a symlink" assert_link "$target/.adoptrc"
+assert_eq "local" "$(cat "$repo/config/shared/.adoptrc")" "adopt imports target content into source"
+assert_eq "repository" "$(cat "$repo/config/shared/.adoptrc.dotfiles.bak")" "adopt preserves previous source content"
+assert_eq "local" "$(cat "$target/.adoptrc.dotfiles.bak")" "adopt preserves original target content"
+run_dot "$repo" "$target" remove >/dev/null 2>&1 || fail "remove after adopt exits 0" "command failed"
+assert_true "remove after adopt restores a regular target" assert_file "$target/.adoptrc"
+assert_eq "local" "$(cat "$target/.adoptrc")" "remove after adopt restores adopted target content"
+assert_true "adopt source backups are not linked into target" assert_missing "$target/.adoptrc.dotfiles.bak.dotfiles.bak"
+
+# ── feature: adopt uses only the effective highest-priority layer ──────────
+new_case adopt_layering
+write_file "$repo/config/shared/.priorityrc" "shared"
+write_file "$repo/config/$os/.priorityrc" "os"
+write_file "$target/.priorityrc" "local"
+run_dot "$repo" "$target" install --adopt >/dev/null 2>&1 || fail "install --adopt exits 0" "command failed"
+assert_eq "shared" "$(cat "$repo/config/shared/.priorityrc")" "adopt does not overwrite lower-priority source"
+assert_eq "local" "$(cat "$repo/config/$os/.priorityrc")" "adopt imports into highest-priority source"
+got=$(readlink_target "$target/.priorityrc" || printf '')
+want=$(CDPATH='' cd -- "$repo/config/$os" && pwd -P)/.priorityrc
+assert_eq "$want" "$got" "adopt links target to highest-priority source"
+
+# ── feature: dry-run adopt changes neither source nor target ───────────────
+new_case adopt_dry_run
+write_file "$repo/config/shared/.dryadoptrc" "repository"
+write_file "$target/.dryadoptrc" "local"
+out=$(run_dot "$repo" "$target" -n adopt 2>&1) || fail "dry-run adopt exits 0" "command failed"
+assert_contains "$out" "dry-run:" "dry-run adopt prints planned actions"
+assert_true "dry-run adopt leaves target regular" assert_file "$target/.dryadoptrc"
+assert_eq "local" "$(cat "$target/.dryadoptrc")" "dry-run adopt leaves target content unchanged"
+assert_eq "repository" "$(cat "$repo/config/shared/.dryadoptrc")" "dry-run adopt leaves source content unchanged"
+assert_true "dry-run adopt creates no target backup" assert_missing "$target/.dryadoptrc.dotfiles.bak"
+assert_true "dry-run adopt creates no source backup" assert_missing "$repo/config/shared/.dryadoptrc.dotfiles.bak"
+
+# ── safety: failed adopt symlink rolls back both original files ────────────
+new_case adopt_link_failure
+write_file "$repo/config/shared/.rollbackrc" "repository"
+write_file "$target/.rollbackrc" "local"
+mkdir -p -- "$case_dir/fakebin"
+cat >"$case_dir/fakebin/ln" <<'EOF'
+#!/bin/sh
+printf '%s\n' "ln: simulated adopt failure" >&2
+exit 1
+EOF
+chmod +x "$case_dir/fakebin/ln"
+if PATH="$case_dir/fakebin:$PATH" DOTFILES_TARGET="$target" "$repo/bin/dot" adopt >/dev/null 2>&1; then
+    fail "adopt aborts when symlink creation fails" "command unexpectedly succeeded"
+else
+    pass "adopt aborts when symlink creation fails"
+fi
+assert_true "failed adopt restores regular target" assert_file "$target/.rollbackrc"
+assert_eq "local" "$(cat "$target/.rollbackrc")" "failed adopt restores target content"
+assert_eq "repository" "$(cat "$repo/config/shared/.rollbackrc")" "failed adopt restores source content"
+assert_true "failed adopt rollback leaves no target backup" assert_missing "$target/.rollbackrc.dotfiles.bak"
+assert_true "failed adopt rollback leaves no source backup" assert_missing "$repo/config/shared/.rollbackrc.dotfiles.bak"
+
 # ── feature: repo symlink entries are ignored ──────────────────────────────
 new_case ignore_repo_symlinks
 write_file "$case_dir/outside" "outside"
