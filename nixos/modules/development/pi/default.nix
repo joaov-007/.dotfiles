@@ -1,4 +1,8 @@
-{moduleWithSystem, dotfilesRoot, ...}: {
+{
+  moduleWithSystem,
+  dotfilesRoot,
+  ...
+}: {
   flake.modules.homeManager.pi = moduleWithSystem ({
     pkgs,
     self',
