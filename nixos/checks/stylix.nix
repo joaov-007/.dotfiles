@@ -36,8 +36,8 @@
       assert lib.asserts.assertMsg (home.qt.platformTheme.name == "qtct")
       "Qt must keep using the Stylix qtct integration";
       assert lib.asserts.assertMsg
-      (home.programs.noctalia.settings.shell.font_family == "Inter")
-      "Noctalia must inherit the Inter interface font from Stylix";
+      (home.programs.noctalia.settings.shell.font_family == "JetBrainsMono NF")
+      "Noctalia must keep its configured monospace shell font";
       assert lib.asserts.assertMsg
       (home.programs.noctalia.settings.theme.mode == "dark")
       "Noctalia must follow the fixed dark Stylix polarity";
