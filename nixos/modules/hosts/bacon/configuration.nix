@@ -1,8 +1,4 @@
-{
-  inputs,
-  self,
-  ...
-}: {
+{inputs, ...}: {
   flake.modules.nixos.bacon = {
     pkgs,
     lib,
@@ -12,6 +8,7 @@
     imports = [
       ./_hardware-configuration.nix
       inputs.self.modules.nixos.nix
+      inputs.self.modules.nixos.openbot
     ];
 
     networking.hostName = "bacon";
@@ -24,8 +21,6 @@
 
     environment.systemPackages = with pkgs; [
       file
-      self.packages.${pkgs.stdenv.hostPlatform.system}.openbot
-      xvfb # needed by the openbot background user service
     ];
 
     # Some programs need SUID wrappers, can be configured further or are
