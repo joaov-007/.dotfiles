@@ -14,7 +14,6 @@
       "GEMINI_API_KEY"
       "DEEPSEEK_API_KEY"
       "COHERE_API_KEY"
-      "TOGETHERAI_API_KEY"
       "XAI_API_KEY"
       "CEREBRAS_API_KEY"
       "FIREWORKS_AI_API_KEY"
@@ -93,11 +92,6 @@
         name = "cloud-cohere";
         model = "cohere/command-r7b-12-2024";
         key = "COHERE_API_KEY";
-      }
-      {
-        name = "cloud-together";
-        model = "together_ai/meta-llama/Llama-3.3-70B-Instruct-Turbo";
-        key = "TOGETHERAI_API_KEY";
       }
       {
         name = "cloud-xai";
@@ -308,7 +302,6 @@
       "cloud-anthropic"
       "cloud-deepseek"
       "cloud-cohere"
-      "cloud-together"
       "cloud-xai"
       "cloud-cerebras"
       "cloud-fireworks"
