@@ -1,13 +1,16 @@
 #!/bin/sh
+# shellcheck disable=SC2329 # Helpers are called indirectly via assertions/traps.
 # test_dot.sh — feature/health tests for bin/dot (POSIX sh)
 # Run from repository root: sh test/test_dot.sh
 
 set -eu
 
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
 # Support running from repo root or from test/ directory.
-if [ -x "$SCRIPT_DIR/../bin/dot" ]; then
-    ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd -P)
+if [ -x "$SCRIPT_DIR/../../bin/dot" ]; then
+    ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/../.." && pwd -P)
+elif [ -x "$SCRIPT_DIR/../bin/dot" ]; then
+    ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd -P)
 elif [ -x "$SCRIPT_DIR/bin/dot" ]; then
     ROOT=$SCRIPT_DIR
 else
@@ -96,6 +99,8 @@ readlink_target() {
     if command -v readlink >/dev/null 2>&1; then
         readlink -- "$1"
     else
+        # Fallback for systems without readlink.
+        # shellcheck disable=SC2012
         LC_ALL=C ls -ld -- "$1" 2>/dev/null | sed 's/.* -> //'
     fi
 }
@@ -181,7 +186,7 @@ write_file "$repo/config/shared/.bashrc" "export A=1"
 run_dot "$repo" "$target" install >/dev/null 2>&1 || fail "install basic exits 0" "command failed"
 if assert_link "$target/.bashrc" 2>/dev/null; then
     got=$(readlink_target "$target/.bashrc" || printf '')
-    want=$(CDPATH= cd -- "$repo/config/shared" && pwd -P)/.bashrc
+    want=$(CDPATH='' cd -- "$repo/config/shared" && pwd -P)/.bashrc
     assert_eq "$want" "$got" "install links shared file to resolved source"
 else
     fail "install links shared file" "target is not a symlink"
@@ -237,7 +242,7 @@ os=$(uname -s 2>/dev/null | tr '[:upper:]' '[:lower:]') || os=unknown
 write_file "$repo/config/shared/.toolrc" "shared"
 run_dot "$repo" "$target" install >/dev/null 2>&1 || fail "initial install exits 0" "command failed"
 got=$(readlink_target "$target/.toolrc" || printf '')
-want=$(CDPATH= cd -- "$repo/config/shared" && pwd -P)/.toolrc
+want=$(CDPATH='' cd -- "$repo/config/shared" && pwd -P)/.toolrc
 assert_eq "$want" "$got" "initial install links shared layer"
 
 write_file "$repo/config/env/$os/.toolrc" "os"
@@ -292,6 +297,7 @@ assert_eq "original2" "$content" "remove restores newest backup"
 # ── feature: repo symlink entries are ignored ──────────────────────────────
 new_case ignore_repo_symlinks
 write_file "$case_dir/outside" "outside"
+mkdir -p -- "$repo/config/shared"
 ln -s -- "$case_dir/outside" "$repo/config/shared/.linked"
 run_dot "$repo" "$target" install >/dev/null 2>&1 || fail "install with repo symlink exits 0" "command failed"
 assert_true "symlink entries inside config layers are ignored" assert_missing "$target/.linked"
