@@ -37,6 +37,7 @@
       libnotify
       wl-clipboard
       xclip
+      trash-cli
     ];
     services.gvfs.enable = true;
 
