@@ -33,6 +33,14 @@
       git-absorb
       git-filter-repo
 
+      # Neovim / terminal tooling
+      tree-sitter # CLI used by nvim-treesitter to build parsers
+      gcc # C compiler for treesitter parser builds
+      fzf # faster picker
+      yazi # file manager
+      tmux
+      delta # nicer git diff pager
+
       # Search & data
       ripgrep
       fd
