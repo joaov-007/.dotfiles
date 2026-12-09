@@ -10,13 +10,6 @@
       "GROQ_API_KEY"
       "MISTRAL_API_KEY"
       "OPENROUTER_API_KEY"
-      "ANTHROPIC_API_KEY"
-      "GEMINI_API_KEY"
-      "DEEPSEEK_API_KEY"
-      "COHERE_API_KEY"
-      "XAI_API_KEY"
-      "CEREBRAS_API_KEY"
-      "FIREWORKS_AI_API_KEY"
       "ZAI_API_KEY"
       "INCEPTION_API_KEY"
       "OPENCODE_API_KEY"
@@ -78,36 +71,6 @@
         model = "openrouter/openrouter/free";
         key = "OPENROUTER_API_KEY";
       }
-      {
-        name = "cloud-anthropic";
-        model = "anthropic/claude-3-5-haiku-20241022";
-        key = "ANTHROPIC_API_KEY";
-      }
-      {
-        name = "cloud-deepseek";
-        model = "deepseek/deepseek-chat";
-        key = "DEEPSEEK_API_KEY";
-      }
-      {
-        name = "cloud-cohere";
-        model = "cohere/command-r7b-12-2024";
-        key = "COHERE_API_KEY";
-      }
-      {
-        name = "cloud-xai";
-        model = "xai/grok-2-1212";
-        key = "XAI_API_KEY";
-      }
-      {
-        name = "cloud-cerebras";
-        model = "cerebras/llama3-70b-instruct";
-        key = "CEREBRAS_API_KEY";
-      }
-      {
-        name = "cloud-fireworks";
-        model = "fireworks_ai/accounts/fireworks/models/llama-v3p1-8b-instruct";
-        key = "FIREWORKS_AI_API_KEY";
-      }
       # Permanent free Flash tier, no card.
       {
         name = "cloud-zai";
@@ -143,22 +106,13 @@
       }
     ];
 
-    # Long-prompt target used by context_window_fallbacks. Groq is order 1
-    # because it is the only
-    # large-context provider currently provisioned; the others are order 2 so
-    # they cannot win the shuffle while their keys are empty.
+    # Long-prompt target used by context_window_fallbacks.
     largeContextModels = [
       {
         name = "large-context";
         model = "groq/openai/gpt-oss-120b";
         key = "GROQ_API_KEY";
         order = 1;
-      }
-      {
-        name = "large-context";
-        model = "deepseek/deepseek-chat";
-        key = "DEEPSEEK_API_KEY";
-        order = 2;
       }
     ];
 
@@ -300,12 +254,6 @@
       "cloud-mistral"
       "cloud-mistral-mini"
       "cloud-code"
-      "cloud-anthropic"
-      "cloud-deepseek"
-      "cloud-cohere"
-      "cloud-xai"
-      "cloud-cerebras"
-      "cloud-fireworks"
       "cloud-zai"
       "cloud-inception"
       "cloud-opencode-go-haiku"
