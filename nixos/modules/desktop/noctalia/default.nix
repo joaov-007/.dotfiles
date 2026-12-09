@@ -8,7 +8,10 @@
       plugins =
         exportedSettings.plugins
         // {
-          auto_update = "none";
+          # "all" is the upstream default. Note it only has an effect on
+          # "git" sources; the paths below are Nix store inputs, so plugin
+          # updates come from `nix flake update` on those inputs instead.
+          auto_update = "all";
           source = [
             {
               name = "official";
