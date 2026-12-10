@@ -11,7 +11,7 @@
     "context7": {
       "url": "https://mcp.context7.com/mcp",
       "headers": {
-        "Authorization": "!k=\"${CONTEXT7_API_KEY:-}\"; if [ -z \"$k\" ] && [ -f \"$HOME/.env\" ]; then k=$(sed -n 's/^CONTEXT7_API_KEY=//p' \"$HOME/.env\" | head -n1); fi; k=\"${k#\\\"}\"; k=\"${k%\\\"}\"; k=\"${k#'}\"; k=\"${k%'}\"; printf 'Bearer %s' \"$k\""
+        "Authorization": "!printf 'Bearer %s' \"$(rbw get CONTEXT7_API_KEY 2>/dev/null | tr -d '\\n')\""
       },
       "description": "Up-to-date, version-specific library documentation and code examples."
     },
@@ -23,7 +23,7 @@
       "command": "bash",
       "args": [
         "-lc",
-        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#nodejs -c npx -y @modelcontextprotocol/server-sequential-thinking"
+        "export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#nodejs -c npx -y @modelcontextprotocol/server-sequential-thinking"
       ],
       "description": "Step-by-step structured reasoning helper. No API key."
     },
@@ -31,7 +31,7 @@
       "command": "bash",
       "args": [
         "-lc",
-        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#uv -c uvx mcp-server-fetch"
+        "export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#uv -c uvx mcp-server-fetch"
       ],
       "description": "Fetch and convert web pages to markdown/text. No API key."
     },
@@ -39,14 +39,14 @@
       "command": "bash",
       "args": [
         "-lc",
-        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#nodejs -c npx -y @kimtaeyoon83/mcp-server-youtube-transcript"
+        "export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#nodejs -c npx -y @kimtaeyoon83/mcp-server-youtube-transcript"
       ],
       "description": "Download YouTube video transcripts. No API key."
     },
     "tavily": {
       "url": "https://mcp.tavily.com/mcp",
       "headers": {
-        "Authorization": "!k=\"${TAVILY_API_KEY:-}\"; if [ -z \"$k\" ] && [ -f \"$HOME/.env\" ]; then k=$(sed -n 's/^TAVILY_API_KEY=//p' \"$HOME/.env\" | head -n1); fi; k=\"${k#\\\"}\"; k=\"${k%\\\"}\"; k=\"${k#'}\"; k=\"${k%'}\"; printf 'Bearer %s' \"$k\""
+        "Authorization": "!printf 'Bearer %s' \"$(rbw get TAVILY_API_KEY 2>/dev/null | tr -d '\\n')\""
       },
       "description": "Web search, extraction, mapping, and crawling via Tavily."
     },
@@ -54,7 +54,7 @@
       "command": "bash",
       "args": [
         "-lc",
-        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#uv -c uvx --from local-deep-research ldr-mcp"
+        "export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#uv -c uvx --from local-deep-research ldr-mcp"
       ],
       "description": "Open-source, self-hosted Perplexity-style research MCP (replaces Perplexity). Supports academic search (arXiv, PubMed, Semantic Scholar) and web sources. CAVEAT: requires local setup \u2014 install/configure Local Deep Research and a search/LLM backend (see https://github.com/LearningCircuit/local-deep-research/blob/main/docs/mcp-server.md); first run may be heavy and needs models/providers configured. Not a drop-in hosted API like Perplexity."
     },
@@ -62,7 +62,7 @@
       "command": "bash",
       "args": [
         "-lc",
-        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#nodejs -c npx -y @bitwarden/mcp-server"
+        "export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#nodejs -c npx -y @bitwarden/mcp-server"
       ],
       "description": "Bitwarden vault/password access via official MCP server. Requires Bitwarden CLI auth: set BW_SESSION (from 'bw unlock --raw') or BW_CLIENTID/BW_CLIENTSECRET/BW_PASSWORD for API/self-hosted auth. Local stdio only; never expose publicly."
     },
@@ -70,7 +70,7 @@
       "command": "bash",
       "args": [
         "-lc",
-        "set -a; [ -f \"$HOME/.env\" ] && . \"$HOME/.env\"; set +a; export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#uv -c uvx markitdown-mcp"
+        "export PATH=\"$HOME/.nix-profile/bin:/run/current-system/sw/bin:$PATH\"; exec nix shell nixpkgs#uv -c uvx markitdown-mcp"
       ],
       "description": "Convert documents/files/URLs to Markdown via Microsoft MarkItDown MCP. Local stdio."
     },
