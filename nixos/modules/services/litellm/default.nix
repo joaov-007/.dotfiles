@@ -11,7 +11,6 @@
       "MISTRAL_API_KEY"
       "OPENROUTER_API_KEY"
       "ZAI_API_KEY"
-      "INCEPTION_API_KEY"
       "OPENCODE_API_KEY"
     ];
 
@@ -70,13 +69,6 @@
         name = "cloud-free";
         model = "openrouter/openrouter/free";
         key = "OPENROUTER_API_KEY";
-      }
-      # Permanent free Flash tier, no card.
-      {
-        name = "cloud-zai";
-        model = "openai/glm-4.7-flash";
-        key = "ZAI_API_KEY";
-        apiBase = "https://api.z.ai/api/paas/v4";
       }
       # One-time 100M-token grant, no card required at signup.
       {
@@ -254,7 +246,6 @@
       "cloud-mistral"
       "cloud-mistral-mini"
       "cloud-code"
-      "cloud-zai"
       "cloud-inception"
       "cloud-opencode-go-haiku"
       "cloud-opencode-go-deepseek"
