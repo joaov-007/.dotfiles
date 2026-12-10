@@ -70,12 +70,12 @@
         model = "openrouter/openrouter/free";
         key = "OPENROUTER_API_KEY";
       }
-      # One-time 100M-token grant, no card required at signup.
+      # Permanent free Flash tier, no card.
       {
-        name = "cloud-inception";
-        model = "openai/mercury-3";
-        key = "INCEPTION_API_KEY";
-        apiBase = "https://api.inceptionlabs.ai/v1";
+        name = "cloud-zai";
+        model = "openai/glm-4.7-flash";
+        key = "ZAI_API_KEY";
+        apiBase = "https://api.z.ai/api/paas/v4";
       }
       # OpenCode Go subscription models (paid tier).
       {
@@ -246,7 +246,7 @@
       "cloud-mistral"
       "cloud-mistral-mini"
       "cloud-code"
-      "cloud-inception"
+      "cloud-zai"
       "cloud-opencode-go-haiku"
       "cloud-opencode-go-deepseek"
       "cloud-opencode-go-gemini"
