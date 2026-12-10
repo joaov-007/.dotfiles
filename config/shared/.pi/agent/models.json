@@ -5,7 +5,7 @@
       "name": "LiteLLM (local proxy)",
       "baseUrl": "http://127.0.0.1:4000/v1",
       "api": "openai-completions",
-      "apiKey": "!k=\"${LITELLM_MASTER_KEY:-}\"; if [ -z \"$k\" ] && [ -f \"$HOME/.env\" ]; then k=$(sed -n 's/^LITELLM_MASTER_KEY=//p' \"$HOME/.env\" | head -n1); fi; if [ -z \"$k\" ] && [ -f /etc/litellm.env ]; then k=$(sed -n 's/^LITELLM_MASTER_KEY=//p' /etc/litellm.env | head -n1); fi; k=\"${k#\\\"}\"; k=\"${k%\\\"}\"; k=\"${k#\\'}\"; k=\"${k%\\'}\"; printf %s \"$k\"",
+      "apiKey": "!rbw get LITELLM_MASTER_KEY | tr -d '\\n'",
       "models": [
         {
           "id": "local-general",
