@@ -1,9 +1,10 @@
 {...}: {
-  flake.modules.nixos.fonts = {
-    pkgs,
-    config,
-    ...
-  }: {
+  flake.modules.nixos.fonts = {pkgs, ...}: {
+    # Only these unfree fonts by name; no global allowUnfree.
+    # (NixOS-level predicate: nixosSystem builds its own pkgs and
+    # ignores the flake-parts per-system pkgs in modules/default.nix.)
+    nixpkgs.config.allowUnfreePredicate = pkg:
+      builtins.elem (pkgs.lib.getName pkg) ["corefonts" "vista-fonts"];
     fonts.packages = with pkgs; [
       # Nerd Fonts
       nerd-fonts.iosevka
@@ -28,14 +29,6 @@
       inter
       ibm-plex
       victor-mono
-    ];
-    nixpkgs.config.allowUnfree = true;
-
-    assertions = [
-      {
-        assertion = config.nixpkgs.config.allowUnfree;
-        message = "allowUnfree must be enabled for corefonts/vista-fonts";
-      }
     ];
   };
 }
