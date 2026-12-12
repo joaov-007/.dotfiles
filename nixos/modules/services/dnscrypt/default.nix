@@ -21,6 +21,11 @@
         require_dnssec = true;
         require_nolog = true;
         require_nofilter = true; # blocking is done locally by the blocklist below
+        # Bootstrap only: used to resolve the resolver-list URLs at startup,
+        # never answers client queries (ignore_system_dns = true above).
+        # Quad9 only — no Google (8.8.8.8) fallback in the generated config.
+        bootstrap_resolvers = ["9.9.9.11:53" "149.112.112.11:53"];
+        ignore_system_dns = true;
         blocked_names.blocked_names_file = "${blocklist}";
         allowed_names.allowed_names_file = "${./allowlist.txt}";
       };
