@@ -284,6 +284,26 @@
       )
       cloudFallbackChain;
 
+    # Shared limits advertised to every client (GET /v1/models) and used by
+    # LiteLLM's own context checks. Declared per-group rather than left to
+    # provider metadata: LiteLLM has no entry for `openrouter/free`, so it
+    # reported no limits and clients that trust it under-request output room.
+    # Pi-facing windows live in config/shared/.pi/agent/models.json; keep the
+    # two in sync. 32768 output also stays below Groq's 65536 output cap and
+    # below the 131072 combined window once a long prompt is added.
+    modelInfo = {
+      max_input_tokens = 131072;
+      max_output_tokens = 32768;
+    };
+
+    renderModelInfo = {
+      maxInput,
+      maxOutput,
+    }:
+      "    model_info:\n"
+      + "      max_input_tokens: ${toString maxInput}\n"
+      + "      max_output_tokens: ${toString maxOutput}\n";
+
     # Plain strings keep their exact indentation; an indented Nix string would
     # strip it and only indent the first interpolated line.
     renderDeployment = {
@@ -291,7 +311,7 @@
       model,
       key,
       apiBase ? null,
-      timeout ? 30,
+      timeout ? 120,
       order ? null,
       allowedFails ? null,
       cooldown ? null,
@@ -318,6 +338,12 @@
             then "      cooldown_time: ${toString cooldown}\n"
             else ""
           )
+        else if name != "large-context"
+        then
+          renderModelInfo {
+            maxInput = modelInfo.max_input_tokens;
+            maxOutput = modelInfo.max_output_tokens;
+          }
         else ""
       );
 
@@ -381,31 +407,46 @@
             model: openai/openai-fast
             api_base: https://text.pollinations.ai/openai
             api_key: sk-no-key
-            timeout: 30
+            timeout: 120
+            model_info:
+              max_input_tokens: 131072
+              max_output_tokens: 32768
         - model_name: cloud-ovh-gpt-oss
           litellm_params:
             model: openai/gpt-oss-120b
             api_base: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1
             api_key: sk-no-key
-            timeout: 30
+            timeout: 120
+            model_info:
+              max_input_tokens: 131072
+              max_output_tokens: 32768
         - model_name: cloud-ovh-gpt-oss-small
           litellm_params:
             model: openai/gpt-oss-20b
             api_base: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1
             api_key: sk-no-key
-            timeout: 30
+            timeout: 120
+            model_info:
+              max_input_tokens: 131072
+              max_output_tokens: 32768
         - model_name: cloud-kilo-nemotron
           litellm_params:
             model: openai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
             api_base: https://api.kilo.ai/api/gateway/v1
             api_key: ""
-            timeout: 30
+            timeout: 120
+            model_info:
+              max_input_tokens: 131072
+              max_output_tokens: 32768
         - model_name: cloud-llm7
           litellm_params:
             model: openai/default
             api_base: https://api.llm7.io/v1
             api_key: sk-no-key
-            timeout: 30
+            timeout: 120
+            model_info:
+              max_input_tokens: 131072
+              max_output_tokens: 32768
 
         # Cloud deployments with user-owned keys. Missing keys fail once and
         # are cooled down by router_settings instead of blocking the next call.
@@ -430,8 +471,8 @@
         # The alias fallback chain has 23 cloud groups plus two local models.
         # Allow the whole chain; the old value of 4 truncated it.
         max_fallbacks: 30
-        timeout: 60
-        stream_timeout: 120
+        timeout: 120
+        stream_timeout: 300
         cooldown_time: 60
         retry_policy:
           AuthenticationErrorRetries: 0
@@ -449,7 +490,7 @@
         # such as Groq and Mistral reject them. See the mounted hook below.
         callbacks: ["litellm_sanitize.strip_reasoning_content"]
         num_retries: 3
-        request_timeout: 90
+        request_timeout: 180
         retry_after: 5
         default_fallbacks: ["auto"]
         fallbacks:
