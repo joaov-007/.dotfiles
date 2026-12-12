@@ -104,19 +104,35 @@
 
     portablePackages = portableSettings.packages or [];
     nixPackages = builtins.filter (pkg: pkg != "npm:@ff-labs/pi-fff@0.11.0") portablePackages;
+
+    # Reuse the portable defaults, but install npm packages through Pi's own
+    # catalog rather than copying the mutable agent directory into the store.
+    settingsSeed = pkgs.writeText "pi-settings.seed.json" (builtins.toJSON (
+      (builtins.removeAttrs portableSettings ["packages"])
+      // {
+        packages = nixPackages;
+      }
+    ));
   in {
     config = {
       home.packages = [pkgs.pi-coding-agent pkgs.nodejs];
 
-      # Reuse the portable defaults, but load plugins from the Nix store rather
-      # than asking Pi to download npm packages into its mutable agent directory.
-      home.file.".pi/agent/settings.json".text = builtins.toJSON (
-        (builtins.removeAttrs portableSettings ["packages"])
-        // {
-          packages = nixPackages;
-          extensions = [fffExtension];
-        }
-      );
+      # Pi rewrites settings.json at runtime (theme, model, changelog notice).
+      # Managing it as a store symlink made every rebuild see the rewritten
+      # file as "in the way" and abort activation, which is why the generated
+      # themes/stylix.json link was never installed. Seed the defaults once and
+      # let Pi own the file afterwards.
+      home.activation.piSettings = lib.hm.dag.entryAfter ["writeBoundary"] ''
+        settingsFile="$HOME/.pi/agent/settings.json"
+        if [ ! -e "$settingsFile" ]; then
+          run mkdir -p "$HOME/.pi/agent"
+          run install -m 0644 ${settingsSeed} "$settingsFile"
+        fi
+      '';
+
+      # Auto-discovered from <agent-dir>/extensions, so settings stay app-owned
+      # and an upgrade never leaves a stale store path in settings.json.
+      home.file.".pi/agent/extensions/pi-fff.ts".source = fffExtension;
 
       home.file.".pi/agent/themes/stylix.json".text = builtins.toJSON theme;
     };
