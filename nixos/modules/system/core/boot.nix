@@ -84,7 +84,7 @@
           "slab_nomerge" # don't merge slabs (reduces heap spray surface)
           "page_poison=1" # overwrite freed pages
           "page_alloc.shuffle=1" # randomize page allocator
-          "debugfs=off" # disable debugfs
+          # "debugfs=off" # disable debugfs
         ];
 
         plymouth = {
