@@ -7,6 +7,7 @@
     imports = [
       ./_hardware-configuration.nix
       inputs.self.modules.nixos.nix
+      inputs.self.modules.nixos.nixAutoUpdate
       inputs.self.modules.nixos.openbot
     ];
 

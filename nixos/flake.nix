@@ -50,7 +50,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Betterfox user.js for LibreWolf. Plain file, not a flake: `nix flake update betterfox` bumps it.
     betterfox = {
       url = "github:yokoffing/Betterfox";
       flake = false;
@@ -73,7 +72,6 @@
 
     herdr-nix.url = "github:herdrdev/herdr-nix";
 
-    # Helium browser (Brave replacement). Keeps its own tested nixpkgs on purpose.
     helium-nix.url = "github:madebycli/helium-nix";
 
     sops-nix = {

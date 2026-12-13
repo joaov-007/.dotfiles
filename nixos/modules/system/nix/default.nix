@@ -41,18 +41,10 @@
         };
       };
 
-      # Weekly switch from the dotfiles flake, after the user's weekly lock
-      # update (Mon 00:00 + up to 1h). Never reboots, never rewrites flake.lock.
-      system.autoUpgrade = {
-        enable = true;
-        flake = "/home/joaov/.dotfiles/nixos";
-        flags = ["--no-write-lock-file"];
-        operation = "switch";
-        dates = "Mon *-*-* 04:30:00";
-        randomizedDelaySec = "30min";
-        persistent = true;
-        allowReboot = false;
-      };
+      # The one automatic system update lives in ./auto-update.nix
+      # (flake.modules.nixos.nixAutoUpdate): lock update, build-check,
+      # then switch -- in one service/timer. Do not also enable
+      # system.autoUpgrade here; two owners racing was the old bug.
     };
   };
 }
