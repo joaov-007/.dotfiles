@@ -64,8 +64,10 @@
           exit 1
         fi
 
-        # 2. Build-check before anything is applied.
-        if ! nixos-rebuild build --flake "$flake#bacon" >>"$log" 2>&1; then
+        # 2. Build-check before anything is applied. `--no-link` keeps
+        #    `nixos-rebuild build` from dropping a `./result` symlink into
+        #    the flake dir on every run.
+        if ! nixos-rebuild build --no-link --flake "$flake#bacon" >>"$log" 2>&1; then
           cp "$backup" flake.lock
           notify "system build failed after update; lock restored. See $log"
           exit 1
