@@ -30,6 +30,7 @@
         "md.obsidian.Obsidian"
         "net.ankiweb.Anki"
         "org.gnome.Calculator"
+        "org.localsend.localsend_app"
         "org.onlyoffice.desktopeditors"
       ];
 
