@@ -57,7 +57,10 @@
         cp flake.lock "$backup"
 
         notify() {
-          notify-send "Nix auto-update" "$1" || true
+          # Headless runs have no session bus; keep the reason in journald
+          # instead of hiding it behind a D-Bus error from notify-send.
+          notify-send "Nix auto-update" "$1" 2>/dev/null ||
+            echo "nix-auto-update: $1"
         }
 
         # 1. Update inputs. On failure, restore the previous lock.
