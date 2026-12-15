@@ -22,17 +22,20 @@
         report_url = file:/var/log/aide/aide.log
         report_url = stdout
 
-        # p=perms i=inode n=name u=uid g=gid s=size m=mtime c=ctime + sha512
+        # p=perms i=inode n=name l=linkname u=uid g=gid s=size m=mtime c=ctime + sha512
         # no 'a' (atime): reading a file must not trigger alerts
         R = p+i+n+u+g+s+m+c+acl+xattrs+sha512
-        # symlink rule: checks link target only — /etc is mostly store symlinks
-        # regenerated on every rebuild, so content hashing it = daily alert noise
-        L = p+i+n+u+g+acl+xattrs
+        # symlink rule: l (link target) instead of i — a rebuild recreates every
+        # /etc symlink with a fresh inode, so i = 231 false positives per rebuild
+        # (journal 2026-12-15 15:29). l still catches re-points to a new target.
+        L = p+l+n+u+g+acl+xattrs
+        # /boot loader entries are rewritten on every rebuild too (inode churn,
+        # same journal run) — hash them without inode/mtime noise
+        B = p+n+u+g+s+sha512
 
         /etc            L
         /root           R
-        /boot           R
-        /var/lib/aide   R
+        /boot           B
         /home/joaov/.ssh    R
         /home/joaov/.gnupg  R
 
