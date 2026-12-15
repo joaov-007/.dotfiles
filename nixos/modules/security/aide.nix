@@ -115,7 +115,14 @@
         User = "joaov";
       };
       script = ''
-        ${pkgs.libnotify}/bin/notify-send -u critical "AIDE: integrity check FAILED" "Files changed — check: journalctl -u aide-check"
+        set -u
+
+        uid="$(${pkgs.coreutils}/bin/id -u joaov)"
+        export DBUS_SESSION_BUS_ADDRESS="''${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$uid/bus}"
+        export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$uid}"
+
+        ${pkgs.libnotify}/bin/notify-send -u critical "AIDE: integrity check FAILED" "Files changed — check: journalctl -u aide-check" || true
+        ${pkgs.util-linux}/bin/logger -t aide-notify -- "AIDE integrity check failed; see journalctl -u aide-check" || true
       '';
     };
     systemd.services.aide-check.onFailure = ["aide-notify.service"];
