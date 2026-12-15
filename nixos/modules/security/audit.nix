@@ -31,7 +31,7 @@
     ];
 
     # Drop-in dir for runtime rule additions (kept in sync with NixOS)
-    security.audit.package = pkgs.auditd;
+    security.audit.package = pkgs.audit;
 
     # Kernel-level tuning knobs (values chosen for low-noise, high-signal)
     security.auditd.settings = {
