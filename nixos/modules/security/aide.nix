@@ -50,8 +50,32 @@
       '';
     };
 
+    # First boot needs a baseline; create it once so daily checks have a
+    # database to compare against.
+    systemd.services.aide-init = {
+      description = "Initialize AIDE database";
+      serviceConfig = {
+        Type = "oneshot";
+        Nice = 10;
+        IOSchedulingPriority = 7;
+        StandardOutput = "journal";
+        StandardError = "journal";
+      };
+      path = [pkgs.aide];
+      script = ''
+        set -eu
+        if [ ! -f /var/lib/aide/aide.db ]; then
+          ${pkgs.aide}/bin/aide -c /etc/aide.conf --init
+          ${pkgs.coreutils}/bin/mv -f /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+          ${pkgs.util-linux}/bin/logger -t aide-init -- "AIDE database initialized"
+        fi
+      '';
+    };
+
     systemd.services.aide-check = {
       description = "AIDE integrity check";
+      requires = ["aide-init.service"];
+      after = ["aide-init.service"];
       serviceConfig = {
         Type = "oneshot";
         # don't fight the desktop
