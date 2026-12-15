@@ -7,8 +7,12 @@
     # on PATH for init/update commands (doas aide -c /etc/aide.conf --init)
     environment.systemPackages = [pkgs.aide];
 
-    # aide.conf writes reports to /var/log/aide/aide.log — ensure the dir exists
-    systemd.tmpfiles.rules = ["d /var/log/aide 0755 root root -"];
+    # aide.conf writes reports to /var/log/aide/aide.log and keeps its
+    # baseline database in /var/lib/aide — ensure both dirs exist.
+    systemd.tmpfiles.rules = [
+      "d /var/log/aide 0755 root root -"
+      "d /var/lib/aide 0700 root root -"
+    ];
 
     environment.etc."aide.conf" = {
       mode = "0600";
