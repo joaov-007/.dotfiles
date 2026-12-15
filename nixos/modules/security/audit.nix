@@ -24,6 +24,7 @@
       "-w /etc/ld.so.conf -p wa -k etc_ld_so_conf"
       "-w /etc/nix -p wa -k etc_nix"
       "-w /var/log/audit -p wa -k audit_log_dir"
+      "-w /run/utmp -p wa -k session_utmp"
       "-w /var/log/lastlog -p wa -k log_lastlog"
       "-w /var/log/wtmp -p wa -k log_wtmp"
       "-w /var/log/btmp -p wa -k log_btmp"
