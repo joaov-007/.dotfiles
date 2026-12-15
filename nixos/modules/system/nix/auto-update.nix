@@ -23,6 +23,9 @@
     # Writable state even when the user's cache has root-owned files (the
     # 2026-12-09 failure mode: nix could not create its tarball cache).
     stateDir = "/var/lib/nix-auto-update";
+    # A root-run `nixos-rebuild --upgrade-all` keeps the caller's HOME and
+    # writes root-owned files here, which then blocks later builds as joaov.
+    userCache = "/home/joaov/.cache/nix";
 
     script = pkgs.writeShellApplication {
       name = "nix-auto-update";
@@ -132,6 +135,9 @@
       "d ${stateDir} 0700 root root -"
       "d ${stateDir}/home 0700 root root -"
       "d ${stateDir}/cache 0700 root root -"
+      # Keep the interactive user's Nix cache usable after a root-run
+      # upgrade wrote into it. This service never writes here itself.
+      "Z ${userCache} 0755 joaov users - -"
     ];
   };
 }
