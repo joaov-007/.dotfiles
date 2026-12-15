@@ -1,11 +1,11 @@
-{ pkgs, ... }: {
-  flake.modules.nixos.aide = { pkgs, ... }: {
+{pkgs, ...}: {
+  flake.modules.nixos.aide = {pkgs, ...}: {
     # AIDE (Advanced Intrusion Detection Environment) — file integrity monitoring.
     # No NixOS module exists upstream; package + own systemd timer (Discourse consensus).
     # Monitor the mutable attack surface only: /nix/store is content-addressed and
     # root-owned — nix-store --verify is the real check there, AIDE would be noise.
     # on PATH for init/update commands (doas aide -c /etc/aide.conf --init)
-    environment.systemPackages = [ pkgs.aide ];
+    environment.systemPackages = [pkgs.aide];
 
     # aide.conf writes reports to /var/log/aide/aide.log and keeps its
     # baseline database in /var/lib/aide — ensure both dirs exist.
@@ -61,7 +61,7 @@
         StandardOutput = "journal";
         StandardError = "journal";
       };
-      path = [ pkgs.aide ];
+      path = [pkgs.aide];
       script = ''
         set -eu
         if [ ! -f /var/lib/aide/aide.db ]; then
@@ -74,8 +74,8 @@
 
     systemd.services.aide-check = {
       description = "AIDE integrity check";
-      requires = [ "aide-init.service" ];
-      after = [ "aide-init.service" ];
+      requires = ["aide-init.service"];
+      after = ["aide-init.service"];
       serviceConfig = {
         Type = "oneshot";
         # don't fight the desktop
@@ -84,15 +84,9 @@
         StandardOutput = "journal";
         StandardError = "journal";
       };
-      path = [ pkgs.aide ];
+      path = [pkgs.aide];
       script = ''
         set -u
-        if [ ! -f /var/lib/aide/aide.db ]; then
-          ${pkgs.aide}/bin/aide -c /etc/aide.conf --init
-          ${pkgs.coreutils}/bin/mv -f /var/lib/aide/aide.db.new /var/lib/aide/aide.db
-          ${pkgs.util-linux}/bin/logger -t aide-check -- "AIDE database initialized"
-          exit 0
-        fi
         ${pkgs.aide}/bin/aide -c /etc/aide.conf --check
         rc=$?
         if [ $rc -ne 0 ]; then
@@ -104,7 +98,7 @@
 
     systemd.timers.aide-check = {
       description = "Daily AIDE integrity check";
-      wantedBy = [ "timers.target" ];
+      wantedBy = ["timers.target"];
       timerConfig = {
         OnCalendar = "*-*-* 04:30:00";
         Persistent = true; # run after boot if the machine was off at 04:30
@@ -131,6 +125,6 @@
         ${pkgs.util-linux}/bin/logger -t aide-notify -- "AIDE integrity check failed; see journalctl -u aide-check" || true
       '';
     };
-    systemd.services.aide-check.onFailure = [ "aide-notify.service" ];
+    systemd.services.aide-check.onFailure = ["aide-notify.service"];
   };
 }
