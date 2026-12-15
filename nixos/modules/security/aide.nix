@@ -32,7 +32,6 @@
         /etc            L
         /root           R
         /boot           R
-        /var/lib/aide   R
         /home/joaov/.ssh    R
         /home/joaov/.gnupg  R
 
