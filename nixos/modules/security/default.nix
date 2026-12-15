@@ -7,6 +7,7 @@
     {...}: let
       modules = with self.modules.nixos; [
         securityBase
+        resourceLimits
         audit
         aide
         loginAlert
