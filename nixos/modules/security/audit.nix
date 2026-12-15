@@ -22,12 +22,20 @@
       "-w /etc/login.defs -p wa -k etc_login_defs"
       "-w /etc/pam.d -p wa -k etc_pam_d"
       "-w /etc/ld.so.conf -p wa -k etc_ld_so_conf"
+      "-w /etc/nix -p wa -k etc_nix"
       "-w /var/log/audit -p wa -k audit_log_dir"
+      "-w /var/log/lastlog -p wa -k log_lastlog"
+      "-w /var/log/wtmp -p wa -k log_wtmp"
+      "-w /var/log/btmp -p wa -k log_btmp"
       "-w /run/current-system/sw/bin/su -p x -k su_binary"
       "-w /run/current-system/sw/bin/passwd -p x -k passwd_binary"
       "-w /run/current-system/sw/bin/doas -p x -k doas_binary"
       "-w /run/current-system/sw/bin/mount -p x -k mount_binary"
       "-w /run/current-system/sw/bin/umount -p x -k umount_binary"
+
+      # --- High-signal syscalls (kernel modules, time tampering) ---
+      "-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k kernel_modules"
+      "-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k time_change"
     ];
 
     # Drop-in dir for runtime rule additions (kept in sync with NixOS)
