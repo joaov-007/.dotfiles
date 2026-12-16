@@ -25,7 +25,6 @@
       }) [
         "com.bitwarden.desktop"
         "com.calibre_ebook.calibre"
-        "com.github.tchx84.Flatseal"
         "io.gitlab.librewolf-community"
         "md.obsidian.Obsidian"
         "net.ankiweb.Anki"
