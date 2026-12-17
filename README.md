@@ -17,6 +17,12 @@ Ansible keeps the environments in sync, and shell scripts handle the CI/CD side.
 
 ## 🗺️ Roadmap
 
+### RULES
+
+1. Dont overkill the stuff
+2. always serarch for others implemantations and not create nothing from scrath
+3. Be nice
+
 ### 🔨 To make
 
 - [ ] dagu crons jobs for enforce my state on other machines
@@ -37,7 +43,8 @@ Ansible keeps the environments in sync, and shell scripts handle the CI/CD side.
 ### 🚧 In progress
 
 - [ ] Make Research how i use ai for making ansible automations
-- [ ] Restarting the work on yamllinter for sync-apps deploy
-- [ ] setup safe way to litellm
 
 ### ✅ Done
+
+- [x] setup safe way to litellm
+- [x] replace with rust alternative
