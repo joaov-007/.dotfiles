@@ -9,6 +9,7 @@
       stylix
       niri
       flatpak
+      ssh
       seahorse
       networkFiles
     ];
