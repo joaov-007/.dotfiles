@@ -21,12 +21,7 @@
     };
 
     services = {
-      libinput.enable = true;
       udisks2.enable = true;
-      openssh = {
-        enable = lib.mkForce false;
-        package = pkgs.openssh;
-      };
     };
 
     environment.systemPackages = [pkgs.file];
