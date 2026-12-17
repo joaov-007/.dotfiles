@@ -17,7 +17,6 @@
     security.pam.services.sshd = {
       unixAuth = false;
       googleAuthenticator.enable = true;
-      allowNullOTP = false;
     };
 
     networking.firewall.interfaces.tailscale0.allowedTCPPorts = [22];
