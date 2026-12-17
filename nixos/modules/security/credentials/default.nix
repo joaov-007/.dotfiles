@@ -109,6 +109,7 @@
     options.credentials.names = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];
+      apply = lib.unique;
       description = ''
         Bitwarden item names (exactly the env var names) to store as
         TPM2-encrypted credentials in ${credDir}.
