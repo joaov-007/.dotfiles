@@ -46,6 +46,7 @@
       "OPENROUTER_API_KEY"
       "ZAI_API_KEY"
       "OPENCODE_API_KEY"
+      "AGENTGATEWAY_SESSION_KEY"
     ];
     credentialDir = "/var/lib/credentials";
     version = "1.8.1";
@@ -242,7 +243,8 @@
             ProtectHome = true;
           }
           // lib.optionalAttrs cfg.withCredentials.enable {
-            LoadCredentialEncrypted = map (name: "${name}:${credentialDir}/${name}.cred") credentialNames;
+        LoadCredentialEncrypted = map (name: "${name}:${credentialDir}/${name}.cred") credentialNames;
+        Environment = "SESSION_KEY=%d/AGENTGATEWAY_SESSION_KEY";
           };
       };
     };
