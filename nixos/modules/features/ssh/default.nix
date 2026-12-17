@@ -14,14 +14,10 @@
       };
     };
 
-    # Nixpkgs marks custom PAM rules experimental; verify the rendered PAM
-    # stack after Nixpkgs updates. Use OTP as a sufficient method before the
-    # deny fallback, so publickey + OTP works without enabling PAM passwords.
-    security.pam.services.sshd.rules.auth.google_authenticator = {
-      enable = true;
-      order = 12400;
-      control = "sufficient";
-      modulePath = "${pkgs.google-authenticator}/lib/security/pam_google_authenticator.so";
+    security.pam.services.sshd = {
+      unixAuth = false;
+      googleAuthenticator.enable = true;
+      allowNullOTP = false;
     };
 
     networking.firewall.interfaces.tailscale0.allowedTCPPorts = [22];
