@@ -84,26 +84,6 @@
         "type": "github"
       }
     },
-    "bifrost": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797505416,
-        "narHash": "sha256-CMwb6mcfdU0NbDBU/8Qd5GzNGpSLbZ+LD3dyI2x0QZ4=",
-        "owner": "maximhq",
-        "repo": "bifrost",
-        "rev": "c5ee20d210678ce2606982ddc099640ee5246ce2",
-        "type": "github"
-      },
-      "original": {
-        "owner": "maximhq",
-        "repo": "bifrost",
-        "type": "github"
-      }
-    },
     "firefox-gnome-theme": {
       "flake": false,
       "locked": {
@@ -626,7 +606,6 @@
     "root": {
       "inputs": {
         "betterfox": "betterfox",
-        "bifrost": "bifrost",
         "flake-parts": "flake-parts",
         "helium-nix": "helium-nix",
         "herdr-nix": "herdr-nix",

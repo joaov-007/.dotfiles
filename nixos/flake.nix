@@ -68,11 +68,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    bifrost = {
-      url = "github:maximhq/bifrost";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     herdr-nix.url = "github:herdrdev/herdr-nix";
 
     helium-nix.url = "github:madebycli/helium-nix";

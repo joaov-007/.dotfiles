@@ -1,21 +1,241 @@
 {lib, ...}: {
-  flake.modules.nixos.llmOptions = { ... }: {
+  flake.modules.nixos.llmOptions = {...}: {
     options.dev.services.llm = lib.mkOption {
       default = {};
       type = lib.types.attrsOf (lib.types.submodule ({...}: {
         options = {
           enable = lib.mkEnableOption "LLM gateway";
-          withCredentials.enable = lib.mkOption { type = lib.types.bool; default = true; description = "Load service secrets from encrypted systemd credentials."; };
-          host = lib.mkOption { type = lib.types.str; default = "127.0.0.1"; };
-          port = lib.mkOption { type = lib.types.port; };
-          logLevel = lib.mkOption { type = lib.types.enum [ "debug" "info" "warn" "error" ]; default = "info"; };
-          logStyle = lib.mkOption { type = lib.types.enum [ "json" "pretty" ]; default = "json"; };
+          withCredentials.enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Load service secrets from encrypted systemd credentials.";
+          };
+          host = lib.mkOption {
+            type = lib.types.str;
+            default = "127.0.0.1";
+          };
+          port = lib.mkOption {type = lib.types.port;};
+          logLevel = lib.mkOption {
+            type = lib.types.enum ["debug" "info" "warn" "error"];
+            default = "info";
+          };
+          logStyle = lib.mkOption {
+            type = lib.types.enum ["json" "pretty"];
+            default = "json";
+          };
         };
       }));
     };
     config.dev.services.llm = {
       litellm.port = lib.mkDefault 4000;
-      bifrost.port = lib.mkDefault 8080;
+      agentgateway.port = lib.mkDefault 8080;
+    };
+  };
+
+  flake.modules.nixos.agentgateway = {
+    config,
+    lib,
+    pkgs,
+    ...
+  }: let
+    cfg = config.dev.services.llm.agentgateway;
+    credentialNames = [
+      "OPENAI_API_KEY"
+      "ANTHROPIC_API_KEY"
+      "GROQ_API_KEY"
+      "MISTRAL_API_KEY"
+      "OPENROUTER_API_KEY"
+      "ZAI_API_KEY"
+      "OPENCODE_API_KEY"
+    ];
+    credentialDir = "/var/lib/credentials";
+    version = "1.8.1";
+    agentgateway = pkgs.stdenvNoCC.mkDerivation {
+      pname = "agentgateway";
+      inherit version;
+      src = pkgs.fetchurl {
+        url = "https://github.com/agentgateway/agentgateway/releases/download/v${version}/agentgateway-linux-amd64";
+        hash = "sha256-ae0RnXlLdy6uq4TnOEBDqFV8OzNsehmIKErWglSbsZE=";
+      };
+      dontUnpack = true;
+      installPhase = ''
+        install -Dm755 "$src" "$out/bin/agentgateway"
+      '';
+      meta = {
+        description = "Rust-based LLM and agent gateway";
+        homepage = "https://github.com/agentgateway/agentgateway";
+        license = lib.licenses.asl20;
+        mainProgram = "agentgateway";
+        platforms = ["x86_64-linux"];
+      };
+    };
+    configFile = pkgs.writeText "agentgateway.yaml" ''
+      config:
+        adminAddr: "127.0.0.1:15000"
+        logging:
+          level: ${cfg.logLevel}
+          format: ${
+        if cfg.logStyle == "pretty"
+        then "text"
+        else "json"
+      }
+      gateways:
+        default:
+          bindAddress: ${cfg.host}
+          port: ${toString cfg.port}
+      llm:
+        policies:
+          retry:
+            attempts: 2
+            codes: [429, 500, 502, 503, 504]
+            backoff: 1s
+        models:
+          - name: local-general
+            visibility: internal
+            provider: ollama
+            params:
+              model: qwen2.5:1.5b
+          - name: cloud-groq
+            visibility: internal
+            provider: groq
+            params:
+              model: openai/gpt-oss-20b
+              apiKey: "$GROQ_API_KEY"
+          - name: cloud-mistral
+            visibility: internal
+            provider: mistral
+            params:
+              model: mistral-small-latest
+              apiKey: "$MISTRAL_API_KEY"
+          - name: cloud-openrouter
+            visibility: internal
+            provider: openrouter
+            params:
+              model: openrouter/free
+              apiKey: "$OPENROUTER_API_KEY"
+          - name: "auto-local"
+            provider: ollama
+            params:
+              model: qwen2.5:1.5b
+          - name: "groq/openai/gpt-oss-20b"
+            provider: groq
+            params:
+              model: openai/gpt-oss-20b
+              apiKey: "$GROQ_API_KEY"
+          - name: "groq/openai/gpt-oss-120b"
+            provider: groq
+            params:
+              model: openai/gpt-oss-120b
+              apiKey: "$GROQ_API_KEY"
+          - name: "mistral/mistral-small-latest"
+            provider: mistral
+            params:
+              model: mistral-small-latest
+              apiKey: "$MISTRAL_API_KEY"
+          - name: "mistral/codestral-latest"
+            provider: mistral
+            params:
+              model: codestral-latest
+              apiKey: "$MISTRAL_API_KEY"
+          - name: "openrouter/openrouter/free"
+            provider: openrouter
+            params:
+              model: openrouter/free
+              apiKey: "$OPENROUTER_API_KEY"
+          - name: "openai/*"
+            provider: openAI
+            params:
+              apiKey: "$OPENAI_API_KEY"
+            transformation:
+              model: llmRequest.model.stripPrefix("openai/")
+          - name: "anthropic/*"
+            provider: anthropic
+            params:
+              apiKey: "$ANTHROPIC_API_KEY"
+            transformation:
+              model: llmRequest.model.stripPrefix("anthropic/")
+          - name: "mistral/*"
+            provider: mistral
+            params:
+              apiKey: "$MISTRAL_API_KEY"
+            transformation:
+              model: llmRequest.model.stripPrefix("mistral/")
+          - name: "zai/*"
+            provider:
+              custom:
+                formats:
+                  - type: completions
+            params:
+              apiKey: "$ZAI_API_KEY"
+              baseUrl: "https://api.z.ai/api/paas/v4"
+            transformation:
+              model: llmRequest.model.stripPrefix("zai/")
+          - name: "opencode/*"
+            provider:
+              custom:
+                formats:
+                  - type: completions
+            params:
+              apiKey: "$OPENCODE_API_KEY"
+              baseUrl: "https://opencode.ai/inference/openai/v1"
+            transformation:
+              model: llmRequest.model.stripPrefix("opencode/")
+        virtualModels:
+          - name: auto
+            routing:
+              failover:
+                targets:
+                  - model: local-general
+                    priority: 0
+                  - model: cloud-groq
+                    priority: 1
+                  - model: cloud-mistral
+                    priority: 1
+                  - model: cloud-openrouter
+                    priority: 2
+    '';
+    start = pkgs.writeShellScript "agentgateway-start" ''
+      set -eu
+      for name in ${lib.escapeShellArgs credentialNames}; do
+        file="$CREDENTIALS_DIRECTORY/$name"
+        [ -r "$file" ] || { echo "agentgateway: missing credential $name" >&2; exit 78; }
+        value="$(cat "$file")"
+        [ -n "$value" ] || { echo "agentgateway: empty credential $name" >&2; exit 78; }
+        export "$name=$value"
+      done
+      exec ${agentgateway}/bin/agentgateway -f ${configFile}
+    '';
+  in {
+    config = lib.mkIf cfg.enable {
+      credentials.names = lib.mkIf cfg.withCredentials.enable credentialNames;
+
+      systemd.services.agentgateway = {
+        description = "Agentgateway local LLM router";
+        wantedBy = ["multi-user.target"];
+        after = ["network-online.target"];
+        wants = ["network-online.target"];
+        serviceConfig =
+          {
+            Type = "simple";
+            DynamicUser = true;
+            StateDirectory = "agentgateway";
+            StateDirectoryMode = "0700";
+            UMask = "0077";
+            ExecStart =
+              if cfg.withCredentials.enable
+              then start
+              else "${agentgateway}/bin/agentgateway -f ${configFile}";
+            Restart = "on-failure";
+            RestartPreventExitStatus = 78;
+            NoNewPrivileges = true;
+            PrivateTmp = true;
+            ProtectSystem = "strict";
+            ProtectHome = true;
+          }
+          // lib.optionalAttrs cfg.withCredentials.enable {
+            LoadCredentialEncrypted = map (name: "${name}:${credentialDir}/${name}.cred") credentialNames;
+          };
+      };
     };
   };
 }
