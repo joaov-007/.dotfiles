@@ -1,9 +1,11 @@
 {self, ...}: {
   flake.modules.nixos.litellm = {
+    config,
     lib,
     pkgs,
     ...
   }: let
+    cfg = config.dev.services.llm.litellm;
     # Add a provider here and in cloudModels/autoModels below; its key is
     # declared in the credentials feature (credentials.names).
     cloudCredentials = [
@@ -577,7 +579,7 @@
         sk-?*) ;;
         *) echo "litellm: LITELLM_MASTER_KEY is empty or not an sk- key" >&2; exit 78 ;;
       esac
-      exec ${lib.getExe pkgs.litellm} --host 127.0.0.1 --port 4000 --config ${configFile}
+      exec ${lib.getExe pkgs.litellm} --host ${lib.escapeShellArg cfg.host} --port ${toString cfg.port} --config ${configFile}
     '';
 
     # Injected as a LiteLLM proxy callback. Some clients (Pi, OpenCode) replay
@@ -750,12 +752,12 @@
       };
     };
 
-    credentials.names = credentialNames;
+    credentials.names = lib.mkIf (cfg.enable && cfg.withCredentials.enable) credentialNames;
 
     services.litellm = {
-      enable = true;
-      host = "127.0.0.1";
-      port = 4000;
+      enable = cfg.enable;
+      host = cfg.host;
+      port = cfg.port;
     };
 
     systemd.services.litellm = {
@@ -767,7 +769,7 @@
       startLimitBurst = 3;
       environment.PYTHONPATH = "${hooksDir}";
       serviceConfig = {
-        LoadCredentialEncrypted = map (n: "${n}:${credDir}/${n}.cred") credentialNames;
+        LoadCredentialEncrypted = lib.mkIf cfg.withCredentials.enable (map (n: "${n}:${credDir}/${n}.cred") credentialNames);
         ExecStart = lib.mkForce startScript;
         # Restart only on unexpected crashes. Credential problems (exit 78) stop
         # the unit for good until someone fixes the credentials.

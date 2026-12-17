@@ -3,8 +3,6 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-    # chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
-
     preservation.url = "github:nix-community/preservation";
 
     flake-parts.url = "github:hercules-ci/flake-parts";
@@ -67,6 +65,11 @@
 
     home-manager = {
       url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    bifrost = {
+      url = "github:maximhq/bifrost";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
