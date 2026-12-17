@@ -100,19 +100,19 @@
             provider: groq
             params:
               model: openai/gpt-oss-20b
-              apiKey: "$GROQ_API_KEY"
+              apiKey: {file: "$CREDENTIALS_DIRECTORY/GROQ_API_KEY"}
           - name: cloud-mistral
             visibility: internal
             provider: mistral
             params:
               model: mistral-small-latest
-              apiKey: "$MISTRAL_API_KEY"
+              apiKey: {file: "$CREDENTIALS_DIRECTORY/MISTRAL_API_KEY"}
           - name: cloud-openrouter
             visibility: internal
             provider: openrouter
             params:
               model: openrouter/free
-              apiKey: "$OPENROUTER_API_KEY"
+              apiKey: {file: "$CREDENTIALS_DIRECTORY/OPENROUTER_API_KEY"}
           - name: "auto-local"
             provider: ollama
             params:
@@ -121,43 +121,43 @@
             provider: groq
             params:
               model: openai/gpt-oss-20b
-              apiKey: "$GROQ_API_KEY"
+              apiKey: {file: "$CREDENTIALS_DIRECTORY/GROQ_API_KEY"}
           - name: "groq/openai/gpt-oss-120b"
             provider: groq
             params:
               model: openai/gpt-oss-120b
-              apiKey: "$GROQ_API_KEY"
+              apiKey: {file: "$CREDENTIALS_DIRECTORY/GROQ_API_KEY"}
           - name: "mistral/mistral-small-latest"
             provider: mistral
             params:
               model: mistral-small-latest
-              apiKey: "$MISTRAL_API_KEY"
+              apiKey: {file: "$CREDENTIALS_DIRECTORY/MISTRAL_API_KEY"}
           - name: "mistral/codestral-latest"
             provider: mistral
             params:
               model: codestral-latest
-              apiKey: "$MISTRAL_API_KEY"
+              apiKey: {file: "$CREDENTIALS_DIRECTORY/MISTRAL_API_KEY"}
           - name: "openrouter/openrouter/free"
             provider: openrouter
             params:
               model: openrouter/free
-              apiKey: "$OPENROUTER_API_KEY"
+              apiKey: {file: "$CREDENTIALS_DIRECTORY/OPENROUTER_API_KEY"}
           - name: "openai/*"
             provider: openAI
             params:
-              apiKey: "$OPENAI_API_KEY"
+              apiKey: {file: "$CREDENTIALS_DIRECTORY/OPENAI_API_KEY"}
             transformation:
               model: llmRequest.model.stripPrefix("openai/")
           - name: "anthropic/*"
             provider: anthropic
             params:
-              apiKey: "$ANTHROPIC_API_KEY"
+              apiKey: {file: "$CREDENTIALS_DIRECTORY/ANTHROPIC_API_KEY"}
             transformation:
               model: llmRequest.model.stripPrefix("anthropic/")
           - name: "mistral/*"
             provider: mistral
             params:
-              apiKey: "$MISTRAL_API_KEY"
+              apiKey: {file: "$CREDENTIALS_DIRECTORY/MISTRAL_API_KEY"}
             transformation:
               model: llmRequest.model.stripPrefix("mistral/")
           - name: "zai/*"
@@ -166,7 +166,7 @@
                 formats:
                   - type: completions
             params:
-              apiKey: "$ZAI_API_KEY"
+              apiKey: {file: "$CREDENTIALS_DIRECTORY/ZAI_API_KEY"}
               baseUrl: "https://api.z.ai/api/paas/v4"
             transformation:
               model: llmRequest.model.stripPrefix("zai/")
@@ -176,7 +176,7 @@
                 formats:
                   - type: completions
             params:
-              apiKey: "$OPENCODE_API_KEY"
+              apiKey: {file: "$CREDENTIALS_DIRECTORY/OPENCODE_API_KEY"}
               baseUrl: "https://opencode.ai/inference/openai/v1"
             transformation:
               model: llmRequest.model.stripPrefix("opencode/")
@@ -194,17 +194,6 @@
                   - model: cloud-openrouter
                     priority: 2
     '';
-    start = pkgs.writeShellScript "agentgateway-start" ''
-      set -eu
-      for name in ${lib.escapeShellArgs credentialNames}; do
-        file="$CREDENTIALS_DIRECTORY/$name"
-        [ -r "$file" ] || { echo "agentgateway: missing credential $name" >&2; exit 78; }
-        value="$(cat "$file")"
-        [ -n "$value" ] || { echo "agentgateway: empty credential $name" >&2; exit 78; }
-        export "$name=$value"
-      done
-      exec ${agentgateway}/bin/agentgateway -f ${configFile}
-    '';
   in {
     config = lib.mkIf cfg.enable {
       credentials.names = lib.mkIf cfg.withCredentials.enable credentialNames;
@@ -221,10 +210,7 @@
             StateDirectory = "agentgateway";
             StateDirectoryMode = "0700";
             UMask = "0077";
-            ExecStart =
-              if cfg.withCredentials.enable
-              then start
-              else "${agentgateway}/bin/agentgateway -f ${configFile}";
+            ExecStart = "${agentgateway}/bin/agentgateway -f ${configFile}";
             Restart = "on-failure";
             RestartPreventExitStatus = 78;
             NoNewPrivileges = true;
