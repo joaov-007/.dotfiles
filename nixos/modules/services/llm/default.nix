@@ -42,7 +42,6 @@
     credentialNames = [
       "OPENAI_API_KEY"
       "ANTHROPIC_API_KEY"
-      "GROQ_API_KEY"
       "MISTRAL_API_KEY"
       "OPENROUTER_API_KEY"
       "ZAI_API_KEY"
@@ -95,12 +94,6 @@
             provider: ollama
             params:
               model: qwen2.5:1.5b
-          - name: cloud-groq
-            visibility: internal
-            provider: groq
-            params:
-              model: openai/gpt-oss-20b
-              apiKey: {file: "$CREDENTIALS_DIRECTORY/GROQ_API_KEY"}
           - name: cloud-mistral
             visibility: internal
             provider: mistral
@@ -117,16 +110,6 @@
             provider: ollama
             params:
               model: qwen2.5:1.5b
-          - name: "groq/openai/gpt-oss-20b"
-            provider: groq
-            params:
-              model: openai/gpt-oss-20b
-              apiKey: {file: "$CREDENTIALS_DIRECTORY/GROQ_API_KEY"}
-          - name: "groq/openai/gpt-oss-120b"
-            provider: groq
-            params:
-              model: openai/gpt-oss-120b
-              apiKey: {file: "$CREDENTIALS_DIRECTORY/GROQ_API_KEY"}
           - name: "mistral/mistral-small-latest"
             provider: mistral
             params:
