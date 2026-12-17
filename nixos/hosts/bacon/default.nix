@@ -45,6 +45,9 @@
             # until credentials are synced, then set withCredentials.enable = true.
             withCredentials.enable = false;
             port = lib.mkDefault 8080;
+            maxConcurrent = 4;
+            queueDepth = 8;
+            requestTimeout = "30s";
           };
         };
       })
