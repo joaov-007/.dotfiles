@@ -1,4 +1,4 @@
-{lib, ...}: {
+{lib, pkgs, ...}: {
   flake.modules.nixos.llmOptions = {...}: {
     options.dev.services = {
       litellm = lib.mkOption {
@@ -52,6 +52,28 @@
           };
         });
       };
+          maxConcurrent = lib.mkOption {
+            type = lib.types.ints.positive;
+            default = 4;
+          };
+          queueDepth = lib.mkOption {
+            type = lib.types.ints.nonnegative;
+            default = 8;
+            description = "Reserved for a future agentgateway queue; agentgateway currently sheds excess requests with HTTP 503 instead of queuing.";
+          };
+          requestTimeout = lib.mkOption {
+            type = lib.types.str;
+            default = "30s";
+            description = "Agentgateway backend request timeout (systemd duration).";
+          };
+        };
+      });
+      config.dev.services.agentgateway = {
+        port = lib.mkDefault 8080;
+        maxConcurrent = lib.mkDefault 4;
+        queueDepth = lib.mkDefault 8;
+        requestTimeout = lib.mkDefault "30s";
+      };
     };
     config.dev.services.litellm.port = lib.mkDefault 4000;
     config.dev.services.agentgateway.port = lib.mkDefault 8080;
@@ -95,6 +117,9 @@
       };
     };
     fullConfigFile = pkgs.writeText "agentgateway.yaml" ''
+      frontendPolicies:
+        http:
+          maxConcurrentRequests: ${toString cfg.maxConcurrent}
       config:
         adminAddr: "127.0.0.1:15000"
         backend:
@@ -113,6 +138,8 @@
           port: ${toString cfg.port}
       llm:
         policies:
+          timeout:
+            requestTimeout: ${cfg.requestTimeout}
           retry:
             attempts: 2
             codes: [429, 500, 502, 503, 504]
@@ -205,6 +232,9 @@
                     priority: 2
     '';
     localConfigFile = pkgs.writeText "agentgateway-local.yaml" ''
+      frontendPolicies:
+        http:
+          maxConcurrentRequests: ${toString cfg.maxConcurrent}
       config:
         adminAddr: "127.0.0.1:15000"
         backend:
@@ -223,6 +253,8 @@
           port: ${toString cfg.port}
       llm:
         policies:
+          timeout:
+            requestTimeout: ${cfg.requestTimeout}
           retry:
             attempts: 2
             codes: [429, 500, 502, 503, 504]
@@ -296,6 +328,13 @@
             Restart = "on-failure";
             RestartPreventExitStatus = 78;
             NoNewPrivileges = true;
+            CPUQuota = "50%";
+            MemoryMax = "512M";
+            MemoryHigh = "384M";
+            MemorySwapMax = "512M";
+            LimitCPU = 120;
+            LimitRTPRIO = 0;
+            LimitMEMLOCK = 0;
             PrivateTmp = true;
             ProtectSystem = "strict";
             ProtectHome = true;
@@ -304,6 +343,26 @@
             LoadCredentialEncrypted = map (name: "${name}:${credentialDir}/${name}.cred") credentialNames;
             Environment = "SESSION_KEY=%d/AGENTGATEWAY_SESSION_KEY";
           };
+      };
+      systemd.services.ollama.serviceConfig = {
+        CPUQuota = "200%";
+        MemoryMax = "4G";
+        MemoryHigh = "3G";
+        MemorySwapMax = "4G";
+        LimitRTPRIO = 0;
+        LimitMEMLOCK = 0;
+      };
+      services.ollama = {
+        enable = true;
+        package = pkgs.ollama-cpu;
+        host = "127.0.0.1";
+        port = 11434;
+        environmentVariables = {
+          OLLAMA_MAX_LOADED_MODELS = "1";
+          OLLAMA_NUM_PARALLEL = "1";
+          OLLAMA_KEEP_ALIVE = "60m";
+          OLLAMA_CONTEXT_LENGTH = "4096";
+        };
       };
     };
   };
