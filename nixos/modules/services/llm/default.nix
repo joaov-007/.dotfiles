@@ -69,7 +69,7 @@
         platforms = ["x86_64-linux"];
       };
     };
-    configFile = pkgs.writeText "agentgateway.yaml" ''
+    fullConfigFile = pkgs.writeText "agentgateway.yaml" ''
       config:
         adminAddr: "127.0.0.1:15000"
         logging:
@@ -194,6 +194,48 @@
                   - model: cloud-openrouter
                     priority: 2
     '';
+    localConfigFile = pkgs.writeText "agentgateway-local.yaml" ''
+      config:
+        adminAddr: "127.0.0.1:15000"
+        logging:
+          level: ${cfg.logLevel}
+          format: ${
+        if cfg.logStyle == "pretty"
+        then "text"
+        else "json"
+      }
+      gateways:
+        default:
+          bindAddress: ${cfg.host}
+          port: ${toString cfg.port}
+      llm:
+        policies:
+          retry:
+            attempts: 2
+            codes: [429, 500, 502, 503, 504]
+            backoff: 1s
+        models:
+          - name: local-general
+            visibility: internal
+            provider: ollama
+            params:
+              model: qwen2.5:1.5b
+          - name: auto-local
+            provider: ollama
+            params:
+              model: qwen2.5:1.5b
+        virtualModels:
+          - name: auto
+            routing:
+              failover:
+                targets:
+                  - model: local-general
+                    priority: 0
+    '';
+    configFile =
+      if cfg.withCredentials.enable
+      then fullConfigFile
+      else localConfigFile;
   in {
     config = lib.mkIf cfg.enable {
       credentials.names = lib.mkIf cfg.withCredentials.enable credentialNames;
