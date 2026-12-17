@@ -1,8 +1,7 @@
 {...}: {
   flake.modules.nixos.ssh = {pkgs, ...}: {
-    # Keep disabled until the account has enrolled a TOTP secret.
     services.openssh = {
-      enable = false;
+      enable = true;
       settings = {
         PasswordAuthentication = false;
         KbdInteractiveAuthentication = true;
