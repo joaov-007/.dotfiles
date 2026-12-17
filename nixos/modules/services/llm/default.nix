@@ -187,8 +187,6 @@
                 targets:
                   - model: local-general
                     priority: 0
-                  - model: cloud-groq
-                    priority: 1
                   - model: cloud-mistral
                     priority: 1
                   - model: cloud-openrouter
