@@ -18,7 +18,7 @@
       # Security and host services
       credentials
       sopsFallback
-      litellm
+      # litellm  # Disabled
       agentgateway
       tor
       dnscrypt
@@ -52,7 +52,7 @@
         };
         config.dev.services.llm = {
           litellm = {
-            enable = true;
+            enable = false;
             withCredentials.enable = true;
             port = lib.mkDefault 4000;
           };
