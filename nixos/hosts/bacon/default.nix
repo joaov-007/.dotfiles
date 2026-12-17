@@ -16,6 +16,7 @@
       nixIndexDatabase
 
       # Security and host services
+      ssh
       credentials
       sopsFallback
       # litellm  # Disabled
