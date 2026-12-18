@@ -30,9 +30,9 @@
     # Expose SSH only on Tailscale, not on public interfaces.
     networking.firewall.interfaces.tailscale0.allowedTCPPorts = [9999];
 
-    environment.systemPackages = [
-      pkgs.google-authenticator
-      pkgs.openssh
+    environment.systemPackages = with pkgs; [
+      google-authenticator
+      openssh
     ];
   };
 }
