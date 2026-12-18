@@ -29,7 +29,6 @@
         order = 12300;
         control = "required";
         modulePath = "${pkgs.google-authenticator}/lib/security/pam_google_authenticator.so";
-        args = ["no_increment_hotp"];
       };
     };
 
