@@ -222,7 +222,34 @@
     config = lib.mkIf cfg.enable {
       credentials.names = lib.mkIf cfg.withCredentials.enable credentialNames;
 
-      systemd.services.agentgateway = {
+      systemd.services.agentgateway = let
+        startAgentgateway = pkgs.writeShellApplication {
+          name = "start-agentgateway";
+          runtimeInputs = [agentgateway pkgs.coreutils];
+          text = ''
+            set -eu
+            config_file=${lib.escapeShellArg "${configFile}"}
+            ${
+              if cfg.withCredentials.enable
+              then ''
+                missing=0
+                for name in ${lib.escapeShellArgs credentialNames}; do
+                  if [ ! -r "''${CREDENTIALS_DIRECTORY:?}/$name" ]; then
+                    echo "agentgateway: missing credential $name; falling back to local-only config" >&2
+                    missing=1
+                  fi
+                done
+                if [ "$missing" -ne 0 ]; then
+                  config_file=${lib.escapeShellArg "${localConfigFile}"}
+                  unset SESSION_KEY || true
+                fi
+              ''
+              else ""
+            }
+            exec agentgateway -f "$config_file"
+          '';
+        };
+      in {
         description = "Agentgateway local LLM router";
         wantedBy = ["multi-user.target"];
         after = ["network-online.target"];
@@ -234,7 +261,7 @@
             StateDirectory = "agentgateway";
             StateDirectoryMode = "0700";
             UMask = "0077";
-            ExecStart = "${agentgateway}/bin/agentgateway -f ${configFile}";
+            ExecStart = "${startAgentgateway}/bin/start-agentgateway";
             Restart = "on-failure";
             RestartPreventExitStatus = 78;
             NoNewPrivileges = true;

@@ -59,7 +59,11 @@
           };
           agentgateway = {
             enable = true;
-            withCredentials.enable = true;
+            # Credentials (rbw -> credentials-sync -> /var/lib/credentials/*.cred) are
+            # not provisioned on this host yet; missing .cred files make systemd fail at
+            # CREDENTIALS (243/CREDENTIALS) before the service starts. Run local-only
+            # until credentials are synced, then set withCredentials.enable = true.
+            withCredentials.enable = false;
             port = lib.mkDefault 8080;
           };
         };
