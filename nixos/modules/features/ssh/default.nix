@@ -24,7 +24,13 @@
 
     security.pam.services.sshd = {
       unixAuth = false;
-      googleAuthenticator.enable = true;
+      rules.auth.google_authenticator = {
+        enable = true;
+        order = 12300;
+        control = "required";
+        modulePath = "${pkgs.google-authenticator}/lib/security/pam_google_authenticator.so";
+        args = ["no_increment_hotp"];
+      };
     };
 
     # Expose SSH only on Tailscale, not on public interfaces.
