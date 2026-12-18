@@ -243,8 +243,8 @@
             ProtectHome = true;
           }
           // lib.optionalAttrs cfg.withCredentials.enable {
-        LoadCredentialEncrypted = map (name: "${name}:${credentialDir}/${name}.cred") credentialNames;
-        Environment = "SESSION_KEY=%d/AGENTGATEWAY_SESSION_KEY";
+            LoadCredentialEncrypted = map (name: "${name}:${credentialDir}/${name}.cred") credentialNames;
+            Environment = "SESSION_KEY=%d/AGENTGATEWAY_SESSION_KEY";
           };
       };
     };

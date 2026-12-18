@@ -4,6 +4,7 @@
     services.openssh = {
       enable = true;
       openFirewall = false;
+      ports = [9999];
       settings = {
         LoginGraceTime = "30s";
         MaxAuthTries = 3;
@@ -27,7 +28,7 @@
     };
 
     # Expose SSH only on Tailscale, not on public interfaces.
-    networking.firewall.interfaces.tailscale0.allowedTCPPorts = [22];
+    networking.firewall.interfaces.tailscale0.allowedTCPPorts = [9999];
 
     environment.systemPackages = [
       pkgs.google-authenticator

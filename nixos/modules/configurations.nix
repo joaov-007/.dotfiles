@@ -1,11 +1,15 @@
-{ config, lib, ... }: {
+{
+  config,
+  lib,
+  ...
+}: {
   options.dev = {
     services = {
       llm = lib.mkOption {
-        default = { };
+        default = {};
         type = lib.types.attrsOf (
           lib.types.submodule (
-            { ... }: {
+            {...}: {
               options = {
                 # LLM gateway general options
                 enable = lib.mkEnableOption "LLM gateway service";
@@ -19,7 +23,7 @@
                   default = "127.0.0.1";
                   description = "LLM service bind host";
                 };
-                port = lib.mkOption { type = lib.types.port; };
+                port = lib.mkOption {type = lib.types.port;};
                 logLevel = lib.mkOption {
                   type = lib.types.enum [
                     "debug"
@@ -44,7 +48,7 @@
                   enable = lib.mkEnableOption "Ollama server";
                   models = lib.mkOption {
                     type = lib.types.listOf lib.types.str;
-                    default = [ "qwen2.5:1.5b" ];
+                    default = ["qwen2.5:1.5b"];
                     description = "Ollama models to load";
                   };
                 };
