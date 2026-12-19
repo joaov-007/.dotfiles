@@ -731,27 +731,6 @@
       }
     ];
 
-    services.ollama = {
-      enable = true;
-      host = "127.0.0.1";
-      port = 11434;
-      loadModels = [
-        "qwen2.5:1.5b"
-        "qwen2.5-coder:1.5b"
-        "qwen3:8b"
-        "hf.co/mradermacher/Qwen2.5-3B-Instruct-abliterated-GGUF:Q4_K_M"
-        "hf.co/bartowski/Dolphin3.0-Llama3.2-3B-GGUF:Q4_K_M"
-      ];
-      environmentVariables = {
-        # Keep two small models hot to reduce reload latency while staying
-        # within the 4 CPU / 7.5 GiB host budget.
-        OLLAMA_MAX_LOADED_MODELS = "2";
-        OLLAMA_NUM_PARALLEL = "1";
-        OLLAMA_KEEP_ALIVE = "60m";
-        OLLAMA_CONTEXT_LENGTH = "8192";
-      };
-    };
-
     credentials.names = lib.mkIf (cfg.enable && cfg.withCredentials.enable) credentialNames;
 
     services.litellm = {
