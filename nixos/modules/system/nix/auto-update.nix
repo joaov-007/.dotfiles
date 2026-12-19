@@ -114,6 +114,13 @@
       serviceConfig = {
         Type = "oneshot";
         ExecStart = lib.getExe script;
+        # The updater runs as root, but the flake checkout belongs to joaov.
+        # Trust only this checkout for Git's ownership check (libgit2).
+        Environment = [
+          "GIT_CONFIG_COUNT=1"
+          "GIT_CONFIG_KEY_0=safe.directory"
+          "GIT_CONFIG_VALUE_0=${flakeDir}"
+        ];
         Nice = 19;
         IOSchedulingClass = "idle";
         # A full input update + build can take a long time; do not let the
