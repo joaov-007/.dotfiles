@@ -21,6 +21,7 @@
       sopsFallback
       # litellm  # Disabled
       agentgateway
+      ollama
       tor
       dnscrypt
       doas
@@ -52,6 +53,12 @@
           }));
         };
         config.dev.services.llm = {
+          ollama = {
+            enable = true;
+            cpuOnly = true;
+            port = 11434;
+            contextLength = 16384;
+          };
           litellm = {
             enable = false;
             withCredentials.enable = true;
