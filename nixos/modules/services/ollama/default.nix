@@ -1,8 +1,8 @@
 {lib, ...}: {
   flake.modules.nixos.ollama = {config, pkgs, ...}: let
-    cfg = config.dev.services.llm.ollama;
+    cfg = config.dev.services.ollama;
   in {
-    options.dev.services.llm.ollama = {
+    options.dev.services.ollama = {
       enable = lib.mkEnableOption "Ollama local model server";
       cpuOnly = lib.mkOption {type = lib.types.bool; default = true;};
       host = lib.mkOption {type = lib.types.str; default = "127.0.0.1";};

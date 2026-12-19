@@ -52,13 +52,13 @@
             };
           }));
         };
+        config.dev.services.ollama = {
+          enable = true;
+          cpuOnly = true;
+          port = 11434;
+          contextLength = 16384;
+        };
         config.dev.services.llm = {
-          ollama = {
-            enable = true;
-            cpuOnly = true;
-            port = 11434;
-            contextLength = 16384;
-          };
           litellm = {
             enable = false;
             withCredentials.enable = true;
