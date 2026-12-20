@@ -72,6 +72,9 @@
     fullConfigFile = pkgs.writeText "agentgateway.yaml" ''
       config:
         adminAddr: "127.0.0.1:15000"
+        backend:
+          h2KeepaliveInterval: 30s
+          h2KeepaliveTimeout: 5s
         logging:
           level: ${cfg.logLevel}
           format: ${
@@ -179,6 +182,9 @@
     localConfigFile = pkgs.writeText "agentgateway-local.yaml" ''
       config:
         adminAddr: "127.0.0.1:15000"
+        backend:
+          h2KeepaliveInterval: 30s
+          h2KeepaliveTimeout: 5s
         logging:
           level: ${cfg.logLevel}
           format: ${
