@@ -25,6 +25,11 @@ jobs:
         with:
           extra_nix_config: |
             accept-flake-config = false
+      - uses: nix-community/cache-nix-action@106bba72ed8e29c8357661199511ef07790175e9
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
+          gc-max-store-size-linux: 1G
+          restore-prefixes-first-match: nix-${{ runner.os }}-
       - uses: cachix/cachix-action@v15
         with:
           name: ${{ vars.CACHIX_CACHE_NAME }}
