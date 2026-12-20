@@ -20,6 +20,7 @@
       sshLoginNotify
       credentials
       sopsFallback
+      llmOptions
       # litellm  # Disabled
       agentgateway
       ollama
@@ -28,43 +29,14 @@
       doas
       tailscale
       ({lib, ...}: {
-        options.dev.services.llm = lib.mkOption {
-          default = {};
-          type = lib.types.attrsOf (lib.types.submodule ({...}: {
-            options = {
-              enable = lib.mkEnableOption "LLM gateway";
-              withCredentials.enable = lib.mkOption {
-                type = lib.types.bool;
-                default = true;
-              };
-              host = lib.mkOption {
-                type = lib.types.str;
-                default = "127.0.0.1";
-              };
-              port = lib.mkOption {type = lib.types.port;};
-              logLevel = lib.mkOption {
-                type = lib.types.enum ["debug" "info" "warn" "error"];
-                default = "info";
-              };
-              logStyle = lib.mkOption {
-                type = lib.types.enum ["json" "pretty"];
-                default = "json";
-              };
-            };
-          }));
-        };
         config.dev.services.ollama = {
           enable = true;
           cpuOnly = true;
           port = 11434;
           contextLength = 16384;
         };
-        config.dev.services.llm = {
-          litellm = {
-            enable = false;
-            withCredentials.enable = true;
-            port = lib.mkDefault 4000;
-          };
+        config.dev.services = {
+          litellm.enable = false;
           agentgateway = {
             enable = true;
             # Credentials (rbw -> credentials-sync -> /var/lib/credentials/*.cred) are
