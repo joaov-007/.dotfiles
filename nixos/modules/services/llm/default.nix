@@ -49,10 +49,7 @@
               type = lib.types.enum ["json" "pretty"];
               default = "json";
             };
-          };
-        });
-      };
-          maxConcurrent = lib.mkOption {
+            maxConcurrent = lib.mkOption {
             type = lib.types.ints.positive;
             default = 4;
           };
@@ -66,8 +63,9 @@
             default = "30s";
             description = "Agentgateway backend request timeout (systemd duration).";
           };
-        };
-      });
+          };
+        });
+      };
       config.dev.services.agentgateway = {
         port = lib.mkDefault 8080;
         maxConcurrent = lib.mkDefault 4;
@@ -76,7 +74,6 @@
       };
     };
     config.dev.services.litellm.port = lib.mkDefault 4000;
-    config.dev.services.agentgateway.port = lib.mkDefault 8080;
   };
 
   flake.modules.nixos.agentgateway = {
@@ -343,26 +340,6 @@
             LoadCredentialEncrypted = map (name: "${name}:${credentialDir}/${name}.cred") credentialNames;
             Environment = "SESSION_KEY=%d/AGENTGATEWAY_SESSION_KEY";
           };
-      };
-      systemd.services.ollama.serviceConfig = {
-        CPUQuota = "200%";
-        MemoryMax = "4G";
-        MemoryHigh = "3G";
-        MemorySwapMax = "4G";
-        LimitRTPRIO = 0;
-        LimitMEMLOCK = 0;
-      };
-      services.ollama = {
-        enable = true;
-        package = pkgs.ollama-cpu;
-        host = "127.0.0.1";
-        port = 11434;
-        environmentVariables = {
-          OLLAMA_MAX_LOADED_MODELS = "1";
-          OLLAMA_NUM_PARALLEL = "1";
-          OLLAMA_KEEP_ALIVE = "60m";
-          OLLAMA_CONTEXT_LENGTH = "4096";
-        };
       };
     };
   };
