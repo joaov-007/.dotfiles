@@ -5,7 +5,7 @@
     pkgs,
     ...
   }: let
-    cfg = config.dev.services.llm.litellm;
+    cfg = config.dev.services.litellm;
     # Add a provider here and in cloudModels/autoModels below; its key is
     # declared in the credentials feature (credentials.names).
     cloudCredentials = [

@@ -1,35 +1,60 @@
 {lib, ...}: {
   flake.modules.nixos.llmOptions = {...}: {
-    options.dev.services.llm = lib.mkOption {
-      default = {};
-      type = lib.types.attrsOf (lib.types.submodule ({...}: {
-        options = {
-          enable = lib.mkEnableOption "LLM gateway";
-          withCredentials.enable = lib.mkOption {
-            type = lib.types.bool;
-            default = true;
-            description = "Load service secrets from encrypted systemd credentials.";
+    options.dev.services = {
+      litellm = lib.mkOption {
+        default = {};
+        type = lib.types.submodule ({...}: {
+          options = {
+            enable = lib.mkEnableOption "LLM gateway";
+            withCredentials.enable = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Load service secrets from encrypted systemd credentials.";
+            };
+            host = lib.mkOption {
+              type = lib.types.str;
+              default = "127.0.0.1";
+            };
+            port = lib.mkOption {type = lib.types.port;};
+            logLevel = lib.mkOption {
+              type = lib.types.enum ["debug" "info" "warn" "error"];
+              default = "info";
+            };
+            logStyle = lib.mkOption {
+              type = lib.types.enum ["json" "pretty"];
+              default = "json";
+            };
           };
-          host = lib.mkOption {
-            type = lib.types.str;
-            default = "127.0.0.1";
+        });
+      };
+      agentgateway = lib.mkOption {
+        default = {};
+        type = lib.types.submodule ({...}: {
+          options = {
+            enable = lib.mkEnableOption "AgentGateway LLM router";
+            withCredentials.enable = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+            };
+            host = lib.mkOption {
+              type = lib.types.str;
+              default = "127.0.0.1";
+            };
+            port = lib.mkOption {type = lib.types.port;};
+            logLevel = lib.mkOption {
+              type = lib.types.enum ["debug" "info" "warn" "error"];
+              default = "info";
+            };
+            logStyle = lib.mkOption {
+              type = lib.types.enum ["json" "pretty"];
+              default = "json";
+            };
           };
-          port = lib.mkOption {type = lib.types.port;};
-          logLevel = lib.mkOption {
-            type = lib.types.enum ["debug" "info" "warn" "error"];
-            default = "info";
-          };
-          logStyle = lib.mkOption {
-            type = lib.types.enum ["json" "pretty"];
-            default = "json";
-          };
-        };
-      }));
+        });
+      };
     };
-    config.dev.services.llm = {
-      litellm.port = lib.mkDefault 4000;
-      agentgateway.port = lib.mkDefault 8080;
-    };
+    config.dev.services.litellm.port = lib.mkDefault 4000;
+    config.dev.services.agentgateway.port = lib.mkDefault 8080;
   };
 
   flake.modules.nixos.agentgateway = {
@@ -38,7 +63,7 @@
     pkgs,
     ...
   }: let
-    cfg = config.dev.services.llm.agentgateway;
+    cfg = config.dev.services.agentgateway;
     credentialNames = [
       "OPENAI_API_KEY"
       "ANTHROPIC_API_KEY"
