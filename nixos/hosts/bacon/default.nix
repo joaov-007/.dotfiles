@@ -17,6 +17,7 @@
 
       # Security and host services
       ssh
+      sshLoginNotify
       credentials
       sopsFallback
       # litellm  # Disabled
