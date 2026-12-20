@@ -82,6 +82,10 @@
       herdr
     ];
 
+    programs.fzf = {
+      enable = true;
+      enableBashIntegration = true;
+    };
     programs.lazygit = {
       enable = true;
       enableBashIntegration = true;

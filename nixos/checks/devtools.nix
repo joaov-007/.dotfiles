@@ -17,7 +17,9 @@
     # Pure config assertions: no NixOS closure build, so they can run on any
     # system supported by the pinned nixpkgs (x86_64-darwin was dropped in 26.11).
     checks = lib.optionalAttrs (system != "x86_64-darwin") {
-      dev-tooling = assert lib.asserts.assertMsg (systemInstalled "tealdeer")
+      dev-tooling = assert lib.asserts.assertMsg (systemInstalled "fzf")
+      "fzf must be installed in the system profile for dev tools";
+      assert lib.asserts.assertMsg (systemInstalled "tealdeer")
       "tealdeer must provide the Rust tldr client in the system profile";
       assert lib.asserts.assertMsg neovimInstalled
       "Neovim must be available in the user profile";
