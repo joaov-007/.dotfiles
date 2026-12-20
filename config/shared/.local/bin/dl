@@ -1,0 +1,258 @@
+#!/bin/sh
+# dl - daily-note wrapper for an Obsidian vault.
+#
+# Creates today's daily note from the vault's configured Daily notes
+# template (replacing {{date:...}}, {{time:...}}, {{title}} placeholders),
+# then opens it. Includes an fzf picker to search existing daily notes.
+# Plain POSIX sh, no batch mode, safe to run over SSH (e.g. Termux shortcut).
+#
+# Config is read from <vault>/.obsidian/daily-notes.json:
+#   "folder", "template", "format" (default YYYY-MM-DD)
+#
+# Environment:
+#   OBSIDIAN_VAULT   vault root (default: ~/Documents/vault/bigBrain)
+#   EDITOR           editor used when interactive (default: vi)
+#
+# Usage:
+#   dl [YYYY-MM-DD]        Create/open the daily note for that date (default: today)
+#   dl path [YYYY-MM-DD]   Print the note path (creating it if missing)
+#   dl search [query]      Pick a daily note with fzf (optional initial query)
+#   dl help                Show this help
+set -eu
+
+VAULT="${OBSIDIAN_VAULT:-$HOME/Documents/vault/bigBrain}"
+DAILY_CONFIG="$VAULT/.obsidian/daily-notes.json"
+FORMAT_DEFAULT="YYYY-MM-DD"
+
+die() { printf 'dl: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+	cat <<'EOF'
+dl - daily-note wrapper for Obsidian
+
+Usage:
+  dl [YYYY-MM-DD]        Create/open the daily note for that date (default: today)
+  dl path [YYYY-MM-DD]   Print the note path (creating it if missing)
+  dl search [query]      Pick a daily note with fzf (optional initial query)
+  dl help                Show this help
+
+Environment:
+  OBSIDIAN_VAULT   vault root (default: ~/Documents/vault/bigBrain)
+  EDITOR           editor used when interactive (default: vi)
+EOF
+}
+
+[ -d "$VAULT" ] || die "vault not found: $VAULT (set OBSIDIAN_VAULT)"
+
+json_string() {
+	# json_string <key> <file> -> raw string value of top-level "key"
+	[ -f "$2" ] || return 0
+	sed -n 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$2" | head -n 1
+}
+
+NOTE_FORMAT="$(json_string format "$DAILY_CONFIG")"
+[ -n "$NOTE_FORMAT" ] || NOTE_FORMAT="$FORMAT_DEFAULT"
+NOTE_FOLDER="$(json_string folder "$DAILY_CONFIG")"
+# Fall back to the Templates plugin folder if Daily notes doesn't override it.
+TEMPLATE_REL="$(json_string template "$DAILY_CONFIG")"
+if [ -n "$TEMPLATE_REL" ]; then
+	TEMPLATE_PATH="$VAULT/$TEMPLATE_REL"
+else
+	TPL_FOLDER="$(json_string folder "$VAULT/.obsidian/templates.json")"
+	TEMPLATE_PATH="$VAULT/${TPL_FOLDER:+$TPL_FOLDER/}Daily Note Template.md"
+fi
+
+resolve_date() {
+	# resolve_date <YYYY-MM-DD|today>
+	if [ -z "$1" ]; then date +%F; else
+		date -d "$1" +%F 2>/dev/null || die "invalid date: $1 (expected YYYY-MM-DD)"
+	fi
+}
+
+moment_to_strftime() {
+	# Convert an Obsidian (moment.js) date format to a strftime format.
+	awk -v fmt="$1" 'BEGIN {
+		spec = ""
+		while (fmt != "") {
+			if (match(fmt, /^YYYY|^YY|^MMMM|^MMM|^MM|^M|^DD|^D|^dddd|^ddd|^HH|^H|^hh|^h|^mm|^m|^ss|^s|^A|^a|^ZZ|^Z/)) {
+				tok = substr(fmt, 1, RLENGTH); fmt = substr(fmt, RLENGTH + 1)
+				if      (tok == "YYYY") spec = spec "%Y"
+				else if (tok == "YY")   spec = spec "%y"
+				else if (tok == "MMMM") spec = spec "%B"
+				else if (tok == "MMM")  spec = spec "%b"
+				else if (tok == "MM")   spec = spec "%m"
+				else if (tok == "M")    spec = spec "%-m"
+				else if (tok == "DD")   spec = spec "%d"
+				else if (tok == "D")    spec = spec "%-d"
+				else if (tok == "dddd") spec = spec "%A"
+				else if (tok == "ddd")  spec = spec "%a"
+				else if (tok == "HH")   spec = spec "%H"
+				else if (tok == "H")    spec = spec "%-H"
+				else if (tok == "hh")   spec = spec "%I"
+				else if (tok == "h")    spec = spec "%-I"
+				else if (tok == "mm")   spec = spec "%M"
+				else if (tok == "m")    spec = spec "%-M"
+				else if (tok == "ss")   spec = spec "%S"
+				else if (tok == "s")    spec = spec "%-S"
+				else if (tok == "A")    spec = spec "%p"
+				else if (tok == "a")    spec = spec "%P"
+				else if (tok == "ZZ")   spec = spec "%z"
+				else if (tok == "Z")    spec = spec "%:z"
+			} else {
+				tok = substr(fmt, 1, 1); fmt = substr(fmt, 2)
+				if (tok == "%") tok = "%%"
+				spec = spec tok
+			}
+		}
+		printf "%s", spec
+	}'
+}
+
+note_path_for() {
+	# note_path_for <resolved YYYY-MM-DD>
+	note_spec="$(moment_to_strftime "$NOTE_FORMAT")"
+	rel="$(date -d "$1" +"$note_spec")"
+	if [ -n "$NOTE_FOLDER" ]; then
+		printf '%s/%s/%s.md\n' "$VAULT" "$NOTE_FOLDER" "$rel"
+	else
+		printf '%s/%s.md\n' "$VAULT" "$rel"
+	fi
+}
+
+expand_template() {
+	# expand_template <date YYYY-MM-DD> <title>
+	awk -v day="$1" -v title="$2" '
+	function shellquote(s,   r) {
+		gsub(/\047/, "\047\\\047\047", s)
+		return "\047" s "\047"
+	}
+	function to_strftime(fmt,   spec, m, tok) {
+		spec = ""
+		while (fmt != "") {
+			if (match(fmt, /^YYYY|^YY|^MMMM|^MMM|^MM|^M|^DD|^D|^dddd|^ddd|^HH|^H|^hh|^h|^mm|^m|^ss|^s|^A|^a|^ZZ|^Z/)) {
+				tok = substr(fmt, 1, RLENGTH)
+				fmt = substr(fmt, RLENGTH + 1)
+				if      (tok == "YYYY") spec = spec "%Y"
+				else if (tok == "YY")   spec = spec "%y"
+				else if (tok == "MMMM") spec = spec "%B"
+				else if (tok == "MMM")  spec = spec "%b"
+				else if (tok == "MM")   spec = spec "%m"
+				else if (tok == "M")    spec = spec "%-m"
+				else if (tok == "DD")   spec = spec "%d"
+				else if (tok == "D")    spec = spec "%-d"
+				else if (tok == "dddd") spec = spec "%A"
+				else if (tok == "ddd")  spec = spec "%a"
+				else if (tok == "HH")   spec = spec "%H"
+				else if (tok == "H")    spec = spec "%-H"
+				else if (tok == "hh")   spec = spec "%I"
+				else if (tok == "h")    spec = spec "%-I"
+				else if (tok == "mm")   spec = spec "%M"
+				else if (tok == "m")    spec = spec "%-M"
+				else if (tok == "ss")   spec = spec "%S"
+				else if (tok == "s")    spec = spec "%-S"
+				else if (tok == "A")    spec = spec "%p"
+				else if (tok == "a")    spec = spec "%P"
+				else if (tok == "ZZ")   spec = spec "%z"
+				else if (tok == "Z")    spec = spec "%:z"
+			} else {
+				tok = substr(fmt, 1, 1)
+				fmt = substr(fmt, 2)
+				if (tok == "%") tok = "%%"
+				spec = spec tok
+			}
+		}
+		return spec
+	}
+	function run_date(spec, kind,   cmd, out) {
+		# Date placeholders use the target day; time placeholders use now.
+		if (kind == "time")
+			cmd = "date +" shellquote(spec) " 2>/dev/null"
+		else
+			cmd = "date -d " shellquote(day) " +" shellquote(spec) " 2>/dev/null"
+		out = ""
+		cmd | getline out
+		close(cmd)
+		return out
+	}
+	function resolve(token,   kind, fmt) {
+		if (token == "title") return title
+		if (index(token, ":") > 0) {
+			kind = substr(token, 1, index(token, ":") - 1)
+			fmt = substr(token, index(token, ":") + 1)
+		} else {
+			kind = token
+			fmt = (kind == "date") ? "YYYY-MM-DD" : "HH:mm"
+		}
+		if (kind == "date" || kind == "time")
+			return run_date(to_strftime(fmt), kind)
+		return ""
+	}
+	{
+		line = $0
+		out = ""
+		while (match(line, /\{\{[a-zA-Z]+(:[^}]*)?\}\}/)) {
+			rstart = RSTART; rlen = RLENGTH
+			out = out substr(line, 1, rstart - 1)
+			out = out resolve(substr(line, rstart + 2, rlen - 4))
+			line = substr(line, rstart + rlen)
+		}
+		print out line
+	}'
+}
+
+ensure_note() {
+	# ensure_note <resolved date>; prints the note path
+	day="$1"
+	path="$(note_path_for "$day")"
+	if [ ! -f "$path" ]; then
+		mkdir -p "$(dirname "$path")"
+		title="$(basename "$path" .md)"
+		if [ -f "$TEMPLATE_PATH" ]; then
+			expand_template "$day" "$title" < "$TEMPLATE_PATH" > "$path"
+		else
+			printf -- '---\ncreated: %s\ntags:\n  - daily\n---\n' "$day" > "$path"
+		fi
+	fi
+	printf '%s\n' "$path"
+}
+
+open_note() {
+	path="$1"
+	if [ -t 0 ] && [ -t 1 ]; then
+		exec "${EDITOR:-vi}" "$path"
+	fi
+	printf '%s\n' "$path"
+}
+
+cmd="${1:-}"
+case "$cmd" in
+	"" )
+		open_note "$(ensure_note "$(resolve_date "")")"
+		;;
+	help|-h|--help)
+		usage
+		;;
+	path)
+		day="$(resolve_date "${2:-}")"
+		ensure_note "$day"
+		;;
+	search|s)
+		query="${2:-}"
+		folder="${NOTE_FOLDER:+$VAULT/$NOTE_FOLDER}"
+		[ -n "$folder" ] || folder="$VAULT"
+		command -v fzf >/dev/null 2>&1 || die "fzf not found"
+		list="$(find "$folder" -maxdepth 1 -type f -name '????-??-??*.md' 2>/dev/null | sort -r)"
+		[ -n "$list" ] || die "no daily notes found in $folder"
+		selected="$(printf '%s\n' "$list" | fzf --prompt='daily> ' --query="$query" \
+			--preview 'sed -n "1,60p" "{}"' --preview-window='right:60%:wrap' 2>/dev/null || true)"
+		[ -n "$selected" ] || exit 0
+		open_note "$selected"
+		;;
+	-*)
+		die "unknown option: $cmd (try: dl help)"
+		;;
+	*)
+		day="$(resolve_date "$cmd")"
+		open_note "$(ensure_note "$day")"
+		;;
+esac
