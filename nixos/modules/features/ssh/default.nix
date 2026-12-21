@@ -24,6 +24,10 @@
         UsePAM = true;
         # 2FA: a valid publickey AND the PAM keyboard-interactive step (OTP).
         AuthenticationMethods = "publickey,keyboard-interactive";
+        # Bind only on the tailnet IP: defence in depth on top of the
+        # tailscale0-only firewall rule, so a firewall mistake cannot
+        # expose SSH on LAN/public interfaces.
+        ListenAddress = "100.94.95.73";
       };
     };
 
