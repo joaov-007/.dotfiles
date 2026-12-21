@@ -70,7 +70,12 @@
 
     herdr-nix.url = "github:herdrdev/herdr-nix";
 
-    helium-nix.url = "github:madebycli/helium-nix";
+    # madebycli/helium-nix was deleted upstream (404 on the locked rev);
+    # oxcl's flake is a drop-in: same homeModules.default + programs.helium.
+    helium-nix = {
+      url = "github:oxcl/nix-flake-helium-browser";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     sops-nix = {
       url = "github:Mic92/sops-nix";
@@ -83,8 +88,9 @@
     };
   };
 
-  outputs = inputs:
-    inputs.flake-parts.lib.mkFlake {inherit inputs;} {
+  outputs =
+    inputs:
+    inputs.flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [
         (inputs.import-tree ./modules)
         (inputs.import-tree ./hosts)
