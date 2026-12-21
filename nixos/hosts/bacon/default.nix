@@ -45,9 +45,13 @@
             # until credentials are synced, then set withCredentials.enable = true.
             withCredentials.enable = false;
             port = lib.mkDefault 8080;
-            maxConcurrent = 4;
+            # Ollama runs with OLLAMA_NUM_PARALLEL=1, so concurrency >1 only
+            # queues inside Ollama and burns the request timeout; shed excess fast (503).
+            maxConcurrent = 1;
             queueDepth = 8;
-            requestTimeout = "30s";
+            # CPU prefill of a ~6k-token prompt takes >100s (journal: 44 tok/s);
+            # 30s guaranteed a 504 on every long prompt. 300s matches LiteLLM's local timeout.
+            requestTimeout = "300s";
           };
         };
       })
