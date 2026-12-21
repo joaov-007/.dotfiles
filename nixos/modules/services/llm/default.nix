@@ -60,7 +60,7 @@
           };
           requestTimeout = lib.mkOption {
             type = lib.types.str;
-            default = "30s";
+            default = "300s";
             description = "Agentgateway backend request timeout (systemd duration).";
           };
           };
@@ -70,7 +70,7 @@
         port = lib.mkDefault 8080;
         maxConcurrent = lib.mkDefault 4;
         queueDepth = lib.mkDefault 8;
-        requestTimeout = lib.mkDefault "30s";
+        requestTimeout = lib.mkDefault "300s";
       };
     };
     config.dev.services.litellm.port = lib.mkDefault 4000;
@@ -139,7 +139,7 @@
             requestTimeout: ${cfg.requestTimeout}
           retry:
             attempts: 2
-            codes: [429, 500, 502, 503, 504]
+            codes: [429, 500, 502, 503] # no 504: retrying a timeout restarts Ollama prefill
             backoff: 1s
         models:
           - name: local-general
@@ -254,7 +254,7 @@
             requestTimeout: ${cfg.requestTimeout}
           retry:
             attempts: 2
-            codes: [429, 500, 502, 503, 504]
+            codes: [429, 500, 502, 503] # no 504: retrying a timeout restarts Ollama prefill
             backoff: 1s
         models:
           - name: local-general
