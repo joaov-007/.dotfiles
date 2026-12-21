@@ -1,0 +1,435 @@
+#!/bin/sh
+# nt - unique-note wrapper for any Obsidian vault.
+#
+# Finds the vault that contains the current directory (or $OBSIDIAN_VAULT),
+# reads that vault's "Unique note creator" settings from
+# <vault>/.obsidian/zk-prefixer.json, creates a note in the configured folder
+# with the configured name format and template, and opens it in $EDITOR.
+# Also provides an fzf picker over the unique-note folder.
+#
+# Plain POSIX sh, safe to run over SSH (e.g. Termux shortcut).
+#
+# Settings (<vault>/.obsidian/zk-prefixer.json, the core "Unique note
+# creator" plugin):
+#   "folder"    unique-note folder; created on disk and written into the JSON
+#               when the key is missing
+#   "format"    moment.js name prefix (default: YYYYMMDDHHmm)
+#   "template"  template path relative to the vault root
+#
+# Environment:
+#   OBSIDIAN_VAULT   vault root (default: nearest parent containing .obsidian)
+#   NT_FOLDER        folder written when the vault has no "folder" key
+#                    (default: "Unique notes")
+#   EDITOR           editor command (default: nvim, then vi, then vim)
+#
+# Usage:
+#   nt [TITLE]        Create a unique note and open it
+#   nt path [TITLE]   Print the note path (creating it if missing)
+#   nt search [QUERY] Pick a unique note with fzf and open it
+#   nt ls [QUERY]     List unique notes (paths relative to the vault)
+#   nt folder         Print the resolved unique-note folder
+#   nt init           Create the folder and record it in the settings
+#   nt help           Show this help
+set -eu
+
+SETTINGS_NAME="zk-prefixer.json"
+FORMAT_DEFAULT="YYYYMMDDHHmm"
+FOLDER_DEFAULT="${NT_FOLDER:-Unique notes}"
+SLUG_MAX=80
+
+die() { printf 'nt: %s\n' "$*" >&2; exit 1; }
+warn() { printf 'nt: %s\n' "$*" >&2; }
+
+usage() {
+	cat <<'EOF'
+nt - unique-note wrapper for Obsidian
+
+Usage:
+  nt [TITLE]        Create a unique note and open it
+  nt path [TITLE]   Print the note path (creating it if missing)
+  nt search [QUERY] Pick a unique note with fzf and open it
+  nt ls [QUERY]     List unique notes (paths relative to the vault)
+  nt folder         Print the resolved unique-note folder
+  nt init           Create the folder and record it in the settings
+  nt help           Show this help
+
+Environment:
+  OBSIDIAN_VAULT   vault root (default: nearest parent containing .obsidian)
+  NT_FOLDER        folder written when the vault has no "folder" key
+                   (default: "Unique notes")
+  EDITOR           editor command (default: nvim, then vi, then vim)
+EOF
+}
+
+find_vault() {
+	if [ -n "${OBSIDIAN_VAULT:-}" ]; then
+		[ -d "$OBSIDIAN_VAULT/.obsidian" ] ||
+			die "OBSIDIAN_VAULT is not a vault: $OBSIDIAN_VAULT"
+		(cd "$OBSIDIAN_VAULT" && pwd -P)
+		return 0
+	fi
+	dir=$(pwd -P)
+	while :; do
+		if [ -d "$dir/.obsidian" ]; then
+			printf '%s\n' "$dir"
+			return 0
+		fi
+		[ "$dir" = "/" ] && break
+		dir=$(dirname "$dir")
+	done
+	die "no Obsidian vault found from $PWD (set OBSIDIAN_VAULT=/path/to/vault)"
+}
+
+json_string() {
+	# json_string <key> <file> -> top-level string value, empty if absent
+	[ -f "$2" ] || return 0
+	if command -v jq >/dev/null 2>&1; then
+		jq -r --arg k "$1" \
+			'if type == "object" then (.[$k] // empty | tostring) else empty end' \
+			"$2" 2>/dev/null || :
+	else
+		sed -n 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$2" |
+			head -n 1
+	fi
+}
+
+json_has() {
+	# json_has <key> <file> -> success when the top-level key exists
+	[ -f "$2" ] || return 1
+	if command -v jq >/dev/null 2>&1; then
+		jq -e --arg k "$1" 'type == "object" and has($k)' "$2" >/dev/null 2>&1
+	else
+		grep -q '"'"$1"'"[[:space:]]*:' "$2" 2>/dev/null
+	fi
+}
+
+json_set_string() {
+	# json_set_string <key> <value> <file>; keeps every other key intact
+	key=$1 value=$2 file=$3 tmp="$file.nt.$$"
+	if command -v jq >/dev/null 2>&1; then
+		jq --arg k "$key" --arg v "$value" '.[$k] = $v' "$file" >"$tmp" 2>/dev/null ||
+			die "cannot update $file (invalid JSON)"
+	elif command -v python3 >/dev/null 2>&1; then
+		python3 - "$key" "$value" "$file" "$tmp" <<'PY' || die "cannot update $file"
+import json, sys
+key, value, src, dst = sys.argv[1:5]
+try:
+    data = json.load(open(src))
+except Exception:
+    data = {}
+if not isinstance(data, dict):
+    data = {}
+data[key] = value
+with open(dst, "w") as fh:
+    json.dump(data, fh, indent=2)
+    fh.write("\n")
+PY
+	else
+		die "jq or python3 is required to update $file"
+	fi
+	mv "$tmp" "$file"
+}
+
+valid_folder() {
+	# reject absolute paths, parent traversal, quotes and newlines
+	case "$1" in
+	/* | *..* | *'"'*) return 1 ;;
+	*'
+'*) return 1 ;;
+	esac
+	return 0
+}
+
+ensure_folder() {
+	# Sets UNIQUE_FOLDER; writes the folder into the settings when missing.
+	UNIQUE_FOLDER=$(json_string folder "$SETTINGS")
+	if ! json_has folder "$SETTINGS"; then
+		UNIQUE_FOLDER="$FOLDER_DEFAULT"
+		valid_folder "$UNIQUE_FOLDER" ||
+			die "invalid NT_FOLDER: $UNIQUE_FOLDER"
+		[ -f "$SETTINGS" ] || printf '{}\n' >"$SETTINGS"
+		json_set_string folder "$UNIQUE_FOLDER" "$SETTINGS"
+		warn "set unique-note folder to '$UNIQUE_FOLDER' in ${SETTINGS#"$VAULT"/}"
+	fi
+	valid_folder "$UNIQUE_FOLDER" ||
+		die "unsafe folder in $SETTINGS: $UNIQUE_FOLDER"
+	NOTE_DIR="$VAULT${UNIQUE_FOLDER:+/$UNIQUE_FOLDER}"
+	mkdir -p "$NOTE_DIR"
+}
+
+moment_to_strftime() {
+	# Convert an Obsidian (moment.js) date format to a strftime format.
+	awk -v fmt="$1" 'BEGIN {
+		spec = ""
+		while (fmt != "") {
+			if (match(fmt, /^YYYY|^YY|^MMMM|^MMM|^MM|^M|^DD|^D|^dddd|^ddd|^HH|^H|^hh|^h|^mm|^m|^ss|^s|^A|^a|^ZZ|^Z/)) {
+				tok = substr(fmt, 1, RLENGTH); fmt = substr(fmt, RLENGTH + 1)
+				if      (tok == "YYYY") spec = spec "%Y"
+				else if (tok == "YY")   spec = spec "%y"
+				else if (tok == "MMMM") spec = spec "%B"
+				else if (tok == "MMM")  spec = spec "%b"
+				else if (tok == "MM")   spec = spec "%m"
+				else if (tok == "M")    spec = spec "%-m"
+				else if (tok == "DD")   spec = spec "%d"
+				else if (tok == "D")    spec = spec "%-d"
+				else if (tok == "dddd") spec = spec "%A"
+				else if (tok == "ddd")  spec = spec "%a"
+				else if (tok == "HH")   spec = spec "%H"
+				else if (tok == "H")    spec = spec "%-H"
+				else if (tok == "hh")   spec = spec "%I"
+				else if (tok == "h")    spec = spec "%-I"
+				else if (tok == "mm")   spec = spec "%M"
+				else if (tok == "m")    spec = spec "%-M"
+				else if (tok == "ss")   spec = spec "%S"
+				else if (tok == "s")    spec = spec "%-S"
+				else if (tok == "A")    spec = spec "%p"
+				else if (tok == "a")    spec = spec "%P"
+				else if (tok == "ZZ")   spec = spec "%z"
+				else if (tok == "Z")    spec = spec "%:z"
+			} else {
+				tok = substr(fmt, 1, 1); fmt = substr(fmt, 2)
+				if (tok == "%") tok = "%%"
+				spec = spec tok
+			}
+		}
+		printf "%s", spec
+	}'
+}
+
+slugify() {
+	# Lowercase ASCII words joined by single dashes; empty for empty input.
+	s=$1
+	if command -v iconv >/dev/null 2>&1; then
+		s=$(printf '%s' "$s" | iconv -f UTF-8 -t ASCII//TRANSLIT 2>/dev/null || printf '%s' "$s")
+	fi
+	s=$(printf '%s' "$s" | tr '[:upper:]' '[:lower:]' |
+		sed -e 's/[^a-z0-9]\+/-/g' -e 's/^-*//' -e 's/-*$//')
+	if [ "${#s}" -gt "$SLUG_MAX" ]; then
+		s=$(printf '%s' "$s" | cut -c1-"$SLUG_MAX")
+		s=$(printf '%s' "$s" | sed 's/-[^-]*$//')
+	fi
+	printf '%s\n' "$s"
+}
+
+unique_name() {
+	# unique_name <title> -> file name without .md
+	prefix=$(date +"$(moment_to_strftime "$NOTE_FORMAT")")
+	slug=$(slugify "${1:-}")
+	if [ -n "$slug" ]; then
+		case "$(printf '%s' "$prefix" | tail -c 1)" in
+		[A-Za-z0-9]) prefix="${prefix}_" ;;
+		esac
+		name="$prefix$slug"
+	else
+		name=$(printf '%s' "$prefix" | sed 's/[-_ ]*$//')
+	fi
+	[ -n "$name" ] || name=$(date +%s)
+	printf '%s\n' "$name"
+}
+
+note_path_for() {
+	# note_path_for <name> -> unused path, adding -2, -3 on collision
+	base=$1
+	path="$NOTE_DIR/$base.md"
+	n=2
+	while [ -e "$path" ]; do
+		path="$NOTE_DIR/$base-$n.md"
+		n=$((n + 1))
+	done
+	printf '%s\n' "$path"
+}
+
+expand_template() {
+	# expand_template <date YYYY-MM-DD> <title> < template
+	awk -v day="$1" -v title="$2" '
+	function shellquote(s,   r) {
+		gsub(/\047/, "\047\\\047\047", s)
+		return "\047" s "\047"
+	}
+	function to_strftime(fmt,   spec, tok) {
+		spec = ""
+		while (fmt != "") {
+			if (match(fmt, /^YYYY|^YY|^MMMM|^MMM|^MM|^M|^DD|^D|^dddd|^ddd|^HH|^H|^hh|^h|^mm|^m|^ss|^s|^A|^a|^ZZ|^Z/)) {
+				tok = substr(fmt, 1, RLENGTH)
+				fmt = substr(fmt, RLENGTH + 1)
+				if      (tok == "YYYY") spec = spec "%Y"
+				else if (tok == "YY")   spec = spec "%y"
+				else if (tok == "MMMM") spec = spec "%B"
+				else if (tok == "MMM")  spec = spec "%b"
+				else if (tok == "MM")   spec = spec "%m"
+				else if (tok == "M")    spec = spec "%-m"
+				else if (tok == "DD")   spec = spec "%d"
+				else if (tok == "D")    spec = spec "%-d"
+				else if (tok == "dddd") spec = spec "%A"
+				else if (tok == "ddd")  spec = spec "%a"
+				else if (tok == "HH")   spec = spec "%H"
+				else if (tok == "H")    spec = spec "%-H"
+				else if (tok == "hh")   spec = spec "%I"
+				else if (tok == "h")    spec = spec "%-I"
+				else if (tok == "mm")   spec = spec "%M"
+				else if (tok == "m")    spec = spec "%-M"
+				else if (tok == "ss")   spec = spec "%S"
+				else if (tok == "s")    spec = spec "%-S"
+				else if (tok == "A")    spec = spec "%p"
+				else if (tok == "a")    spec = spec "%P"
+				else if (tok == "ZZ")   spec = spec "%z"
+				else if (tok == "Z")    spec = spec "%:z"
+			} else {
+				tok = substr(fmt, 1, 1)
+				fmt = substr(fmt, 2)
+				if (tok == "%") tok = "%%"
+				spec = spec tok
+			}
+		}
+		return spec
+	}
+	function run_date(spec, kind,   cmd, out) {
+		# Date placeholders use the target day; time placeholders use now.
+		if (kind == "time")
+			cmd = "date +" shellquote(spec) " 2>/dev/null"
+		else
+			cmd = "date -d " shellquote(day) " +" shellquote(spec) " 2>/dev/null"
+		out = ""
+		cmd | getline out
+		close(cmd)
+		return out
+	}
+	function resolve(token,   kind, fmt) {
+		if (token == "title") return title
+		if (index(token, ":") > 0) {
+			kind = substr(token, 1, index(token, ":") - 1)
+			fmt = substr(token, index(token, ":") + 1)
+		} else {
+			kind = token
+			fmt = (kind == "date") ? "YYYY-MM-DD" : "HH:mm"
+		}
+		if (kind == "date" || kind == "time")
+			return run_date(to_strftime(fmt), kind)
+		return ""
+	}
+	{
+		line = $0
+		out = ""
+		while (match(line, /\{\{[a-zA-Z]+(:[^}]*)?\}\}/)) {
+			rstart = RSTART; rlen = RLENGTH
+			out = out substr(line, 1, rstart - 1)
+			out = out resolve(substr(line, rstart + 2, rlen - 4))
+			line = substr(line, rstart + rlen)
+		}
+		print out line
+	}'
+}
+
+create_note() {
+	# create_note <title>; prints the created path
+	title=${1:-}
+	path=$(note_path_for "$(unique_name "$title")")
+	mkdir -p "$(dirname "$path")"
+	template_path="$VAULT${TEMPLATE_REL:+/$TEMPLATE_REL}"
+	if [ -n "$TEMPLATE_REL" ] && [ -f "$template_path" ]; then
+		tmp="$path.nt.$$"
+		expand_template "$(date +%F)" "$(basename "$path" .md)" <"$template_path" >"$tmp"
+		mv "$tmp" "$path"
+	else
+		[ -z "$TEMPLATE_REL" ] || warn "template not found: $TEMPLATE_REL"
+		{
+			printf -- '---\ncreated: %s\ntags:\n  - note\n---\n' "$(date +%F)"
+			[ -z "$title" ] || printf '\n# %s\n' "$title"
+		} >"$path"
+	fi
+	printf '%s\n' "$path"
+}
+
+list_notes() {
+	# list_notes [query]; prints paths relative to the vault
+	rel=${NOTE_DIR#"$VAULT"}
+	rel=${rel#/}
+	[ -n "$rel" ] || rel=.
+	(
+		cd "$VAULT" &&
+			find "$rel" \( -name .obsidian -o -name .trash -o -name .git \) -prune \
+				-o -type f -name '*.md' -print | sort
+	) | if [ -n "${1:-}" ]; then grep -iF -- "$1" || :; else cat; fi
+}
+
+pick_editor() {
+	if [ -n "${EDITOR:-}" ]; then
+		printf '%s\n' "$EDITOR"
+		return 0
+	fi
+	for c in nvim vi vim; do
+		if command -v "$c" >/dev/null 2>&1; then
+			printf '%s\n' "$c"
+			return 0
+		fi
+	done
+	printf 'vi\n'
+}
+
+open_note() {
+	path=$1
+	if [ -t 1 ]; then
+		# shellcheck disable=SC2086 # EDITOR may carry flags, e.g. "nvim -u NONE".
+		exec $(pick_editor) "$path"
+	fi
+	printf '%s\n' "$path"
+}
+
+cmd="${1:-}"
+case "$cmd" in
+help | -h | --help)
+	usage
+	exit 0
+	;;
+esac
+
+VAULT=$(find_vault)
+SETTINGS="$VAULT/.obsidian/$SETTINGS_NAME"
+ensure_folder
+NOTE_FORMAT=$(json_string format "$SETTINGS")
+[ -n "$NOTE_FORMAT" ] || NOTE_FORMAT="$FORMAT_DEFAULT"
+TEMPLATE_REL=$(json_string template "$SETTINGS")
+if grep -q '"zk-prefixer"[[:space:]]*:[[:space:]]*false' \
+	"$VAULT/.obsidian/core-plugins.json" 2>/dev/null; then
+	warn "Unique note creator is disabled in Obsidian; settings still apply"
+fi
+
+case "$cmd" in
+"")
+	title=""
+	if [ -t 0 ]; then
+		printf 'Title: ' >&2
+		IFS= read -r title || title=""
+	fi
+	open_note "$(create_note "$title")"
+	;;
+path)
+	create_note "${2:-}"
+	;;
+search | s)
+	query="${2:-}"
+	command -v fzf >/dev/null 2>&1 || die "fzf not found"
+	list=$(list_notes "")
+	[ -n "$list" ] || die "no notes in ${UNIQUE_FOLDER:-the vault root}"
+	selected=$(printf '%s\n' "$list" | (cd "$VAULT" && fzf --prompt='note> ' \
+		--query="$query" --preview 'sed -n "1,60p" "{}"' \
+		--preview-window='right:60%:wrap' 2>/dev/null) || true)
+	[ -n "$selected" ] || exit 0
+	open_note "$VAULT/$selected"
+	;;
+ls | list)
+	list_notes "${2:-}"
+	;;
+folder)
+	printf '%s\n' "$NOTE_DIR"
+	;;
+init)
+	printf '%s\n' "$NOTE_DIR"
+	;;
+-*)
+	die "unknown option: $cmd (try: nt help)"
+	;;
+*)
+	open_note "$(create_note "$cmd")"
+	;;
+esac
