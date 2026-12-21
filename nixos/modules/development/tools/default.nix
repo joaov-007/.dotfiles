@@ -85,6 +85,9 @@
     programs.fzf = {
       enable = true;
       enableBashIntegration = true;
+      # Atuin owns Ctrl-R in bash (history search); fzf keeps every other
+      # widget/keybinding. Without this, HM warns both claim Ctrl-R.
+      historyWidget.bash.command = "";
     };
     programs.lazygit = {
       enable = true;
