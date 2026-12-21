@@ -44,11 +44,14 @@
 
     # Kernel-level tuning knobs (values chosen for low-noise, high-signal)
     security.auditd.settings = {
-      # keep enough room for critical rules
-      space_left = 75000;
-      admin_space_left = 50000;
-      # audit rule count limits
-      max_rules = 30000;
+      # auditd.conf space values are in MiB in audit >= 4 (75000 would mean
+      # 73 GiB and trip the default SUSPEND action on this small tmpfs).
+      space_left = 75;
+      admin_space_left = 50;
+      # NOTE: do not add max_rules here -- it is not a valid auditd.conf
+      # keyword in audit 4.2.1; auditd exits NOTCONFIGURED (status 6) on
+      # unknown keywords, leaving the kernel queue undrained
+      # ("kauditd hold queue overflow" spam).
     };
   };
 }
