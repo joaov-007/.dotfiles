@@ -1,7 +1,7 @@
 {...}: {
   flake.modules.nixos.ssh = {
+    config,
     pkgs,
-    lib,
     ...
   }: {
     services.openssh = {
@@ -27,14 +27,20 @@
       };
     };
 
-    # Publickey + Google Authenticator TOTP via PAM.
-    # NOTE: the sshd PAM service ships unixAuth=false, which gates off the
-    # google_authenticator rule entirely, so force it back on or the OTP
-    # prompt never appears. allowNullOTP stays false (default): accounts
-    # without ~/.google_authenticator are denied, so enrol with the
-    # `google-authenticator` command (in systemPackages) BEFORE activating.
-    security.pam.services.sshd.googleAuthenticator.enable = true;
-    security.pam.services.sshd.unixAuth = lib.mkForce true;
+    # Publickey + Google Authenticator TOTP only; no PAM password prompt.
+    # The declarative googleAuthenticator option lives in a block gated on
+    # unixAuth, which sshd ships as false, so enable=true alone emits no
+    # rule; forcing unixAuth on adds a password prompt whose failure sinks
+    # the whole stack even when the OTP is accepted (seen in journal:
+    # pam_unix failure + pam_google_auth accepted -> PAM failure). Emit the
+    # rule directly instead: sufficient = a correct OTP skips pam_deny,
+    # no nullok = accounts without ~/.google_authenticator are denied.
+    security.pam.services.sshd.rules.auth.google-authenticator = {
+      order = config.security.pam.services.sshd.rules.auth.unix.order - 100;
+      control = "sufficient";
+      modulePath = "${pkgs.google-authenticator}/lib/security/pam_google_authenticator.so";
+      settings.no_increment_hotp = true;
+    };
 
     # Ban IPs that fail SSH auth repeatedly. The sshd jail is created
     # automatically (port follows services.openssh.ports); its settings
