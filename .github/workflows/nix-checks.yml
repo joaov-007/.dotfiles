@@ -6,7 +6,7 @@ on:
       - "nixos/**"
       - ".github/workflows/nix-checks.yml"
   push:
-    branches: [main, master]
+    branches: [dev, main, master]
     paths:
       - "nixos/**"
       - ".github/workflows/nix-checks.yml"
@@ -18,13 +18,9 @@ permissions:
 jobs:
   flake-check:
     name: Build flake checks and publish to Cachix
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, nixos]
     steps:
       - uses: actions/checkout@v4
-      - uses: cachix/install-nix-action@v31
-        with:
-          extra_nix_config: |
-            accept-flake-config = false
       - uses: nix-community/cache-nix-action@106bba72ed8e29c8357661199511ef07790175e9
         with:
           primary-key: nix-${{ runner.os }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
