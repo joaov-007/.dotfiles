@@ -17,6 +17,8 @@
           MaxAuthTries = 3;
           MaxSessions = 5;
           MaxStartups = "10:30:60";
+	  ChannelTimeout = "session=900";
+	  UnusedConnectionTimeout = 900;
           PasswordAuthentication = false;
           PermitEmptyPasswords = false;
           # Keyboard-interactive drives the PAM stack (Google Authenticator OTP).
