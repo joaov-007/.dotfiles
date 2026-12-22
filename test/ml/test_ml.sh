@@ -212,6 +212,25 @@ chmod +x "$stub/fzf"
 out12=$(cd "$v12/Daily" && OBSIDIAN_VAULT="$v12" PATH="$stub:$PATH" "$ML" search 2026-02)
 assert_eq "$v12/Daily/2026-02.md" "$out12" "search: opens selected monthly note"
 
+# --- 12e. EDITOR with flags works in a pty -----------------------------------
+if command -v script >/dev/null 2>&1; then
+	fake_editor="$tmp_root/fake-editor"
+	cat >"$fake_editor" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$@" >"$EDITOR_ARGS"
+EOF
+	chmod +x "$fake_editor"
+	if EDITOR="$fake_editor --flag" EDITOR_ARGS="$tmp_root/editor-args" \
+		OBSIDIAN_VAULT="$v12" script -qec "\"$ML\" 2026-03" /dev/null \
+		>"$tmp_root/script-out" 2>&1; then
+		pass "editor: EDITOR with flags exits 0"
+	else
+		fail "editor: EDITOR with flags exits 0" "$(cat "$tmp_root/script-out")"
+	fi
+	assert_contains "$tmp_root/editor-args" "--flag" "editor: flag passed"
+	assert_contains "$tmp_root/editor-args" "$v12/Daily/2026-03.md" "editor: note path passed"
+fi
+
 # --- 13. help works without touching the vault -------------------------------
 out13=$(OBSIDIAN_VAULT="$tmp_root/does-not-exist" "$ML" help)
 assert_match '^ml - monthly-note wrapper' "$out13" "help: usage without a vault"

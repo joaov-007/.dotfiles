@@ -100,5 +100,24 @@ else
 	assert_contains "$tmp_root/err-fzf" "fzf not found" "grep: missing fzf message"
 fi
 
+# --- 4. EDITOR with flags works in a pty -------------------------------------
+if command -v script >/dev/null 2>&1; then
+	fake_editor="$tmp_root/fake-editor"
+	cat >"$fake_editor" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$@" >"$EDITOR_ARGS"
+EOF
+	chmod +x "$fake_editor"
+	if EDITOR="$fake_editor --flag" EDITOR_ARGS="$tmp_root/editor-args" \
+		OBSIDIAN_VAULT="$v1" script -qec "\"$DL\" 2026-01-03" /dev/null \
+		>"$tmp_root/script-out" 2>&1; then
+		pass "editor: EDITOR with flags exits 0"
+	else
+		fail "editor: EDITOR with flags exits 0" "$(cat "$tmp_root/script-out")"
+	fi
+	assert_contains "$tmp_root/editor-args" "--flag" "editor: flag passed"
+	assert_contains "$tmp_root/editor-args" "$v1/Daily/2026-01-03.md" "editor: note path passed"
+fi
+
 printf '\n%d passed, %d failed\n' "$pass_count" "$fail_count"
 [ "$fail_count" -eq 0 ]

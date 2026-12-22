@@ -13,7 +13,7 @@
 #
 # Environment:
 #   OBSIDIAN_VAULT   vault root (default: ~/Documents/vault/bigBrain)
-#   EDITOR           editor used when interactive (default: vi)
+#   EDITOR           editor used when interactive (default: vi, vim, nvim)
 #
 # Usage:
 #   ml [YYYY-MM]        Create/open the monthly note (default: this month)
@@ -54,7 +54,7 @@ Usage:
 
 Environment:
   OBSIDIAN_VAULT   vault root (default: ~/Documents/vault/bigBrain)
-  EDITOR           editor used when interactive (default: vi)
+  EDITOR           editor used when interactive (default: vi, vim, nvim)
 EOF
 }
 
@@ -307,10 +307,25 @@ ensure_note() {
 	printf '%s\n' "$path"
 }
 
+pick_editor() {
+	if [ -n "${EDITOR:-}" ]; then
+		printf '%s\n' "$EDITOR"
+		return 0
+	fi
+	for c in vi vim nvim; do
+		if command -v "$c" >/dev/null 2>&1; then
+			printf '%s\n' "$c"
+			return 0
+		fi
+	done
+	printf 'vi\n'
+}
+
 open_note() {
 	path="$1"
 	if [ -t 0 ] && [ -t 1 ]; then
-		exec "${EDITOR:-vi}" "$path"
+		# shellcheck disable=SC2086 # EDITOR may carry flags, e.g. "nvim -u NONE".
+		exec $(pick_editor) "$path"
 	fi
 	printf '%s\n' "$path"
 }
@@ -323,7 +338,7 @@ open_at() {
 	"" | *[!0-9]*) line=1 ;;
 	esac
 	if [ -t 0 ] && [ -t 1 ]; then
-		editor="${EDITOR:-vi}"
+		editor="$(pick_editor)"
 		case "$(basename -- "${editor%% *}")" in
 		vi | vim | nvim)
 			# shellcheck disable=SC2086 # EDITOR may carry flags.
