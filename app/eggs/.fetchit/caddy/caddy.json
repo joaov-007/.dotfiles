@@ -1,5 +1,5 @@
 {
-"Image":"docker.io/lucaslorentz/caddy-docker-proxy:2.13.1-alpine",
+"Image":"docker.io/lucaslorentz/caddy-docker-proxy@sha256:a5d1fe669555145fe192447cfdda5911392c1be3e60cd337aefc573db176ba22",
 "Name": "caddy",
 "Env": {"CADDY_DOCKER_MODE": "docker"},
 "Mounts": [
