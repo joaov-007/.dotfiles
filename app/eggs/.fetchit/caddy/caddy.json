@@ -6,6 +6,7 @@
 {"destination": "/etc/caddy/Caddyfile", "type": "bind", "source": "/home/app/.fetchit/caddy/Caddyfile", "options": ["ro"]}
 ],
 "Volumes": [{"name": "caddy-data", "dest": "/data", "create": true}, {"name": "caddy-config", "dest": "/config", "create": true}],
+"Networks": ["eggs"],
 "Ports": [
 {"host_ip": "0.0.0.0", "container_port": 80, "host_port": 80, "range": 0, "protocol": "tcp"},
 {"host_ip": "0.0.0.0", "container_port": 443, "host_port": 443, "range": 0, "protocol": "tcp"}

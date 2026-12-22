@@ -1,15 +1,14 @@
 # Managed via FetchIt.
 # Reachable only over the VPN (tailscale0 is the only allowed interface in ufw).
-# The FetchIt Raw method cannot attach container labels, so routes are static.
-# Add a service here (and in config.yaml) to publish it through the proxy.
+# Containers share the Podman network "eggs", so Caddy reaches them by name.
 :80 {
 	handle_path /gotify/* {
-		reverse_proxy host.containers.internal:8081
+		reverse_proxy gotify:80
 	}
 	handle_path /dagu/* {
-		reverse_proxy host.containers.internal:8080
+		reverse_proxy dagu:8080
 	}
 	handle {
-		reverse_proxy host.containers.internal:5005
+		reverse_proxy flame:5005
 	}
 }

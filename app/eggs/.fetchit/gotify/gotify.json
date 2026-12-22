@@ -3,5 +3,6 @@
 "Name": "gotify",
 "Env": {},
 "Volumes": [{"name": "gotify-data", "dest": "/app/data", "create": true}],
+"Networks": ["eggs"],
 "Ports": [{"host_ip": "127.0.0.1", "container_port": 80, "host_port": 8081, "range": 0, "protocol": "tcp"}]
 }
