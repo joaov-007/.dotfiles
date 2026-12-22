@@ -1,0 +1,8 @@
+{
+"Image":"ghcr.io/dagucloud/dagu:sha256-b9149bbc26412ae975e1d7f133ca73a8bc9dce74715a41871cd9488bf2ddb7e3",
+"Name": "dagu",
+"Env": {},
+"Mounts": "",
+"Volumes": "",
+"Ports": []
+}

@@ -1,0 +1,23 @@
+targetConfigs:
+- url: https://github.com/joaov-007/.dotfiles
+  branch: app
+  raw: []
+- url: https://github.com/containers/fetchit
+  branch: main
+  raw:
+  - name: caddy
+    targetPath: caddy
+    schedule: "*/1 * * * *"
+    pullImage: true
+  - name: dadu
+    targetPath: dadu
+    schedule: "*/1 * * * *"
+    pullImage: true
+  - name: gotify
+    targetPath: gotify
+    schedule: "*/1 * * * *"
+    pullImage: true
+  - name: dagu
+    targetPath: dagu
+    schedule: "*/1 * * * *"
+    pullImage: true
