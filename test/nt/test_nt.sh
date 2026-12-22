@@ -155,5 +155,39 @@ printf '%s\n' '{"folder":"Notes","format":"YYYY-MM-DD"}' >"$v11/.obsidian/zk-pre
 p11=$(cd "$v11" && "$NT" "Custom Format")
 assert_match "^$(date +%Y-%m-%d)_custom-format\\.md$" "$(basename "$p11")" "format: custom moment format"
 
+# --- 11. __grep helper backs the live fzf search -----------------------------
+v12="$tmp_root/vault-twelve"
+make_vault "$v12"
+printf 'alpha\nBeta NEEDLE here\ngamma\n' >"$v12/00-Inbox/a.md"
+printf 'nothing\n' >"$v12/00-Inbox/b.md"
+printf 'a.b\naxb\n' >"$v12/00-Inbox/c.md"
+mkdir -p "$v12/00-Inbox/.hidden"
+printf 'needle\n' >"$v12/00-Inbox/.hidden/h.md"
+tab=$(printf '\t')
+
+g12=$(cd "$v12/00-Inbox" && "$NT" __grep needle)
+assert_eq "1" "$(printf '%s\n' "$g12" | wc -l | tr -d ' ')" "grep: one matching line"
+assert_eq "./a.md${tab}2${tab}Beta NEEDLE here" "$g12" "grep: file, line and text"
+assert_eq "./a.md${tab}2" "$(printf '%s\n' "$g12" | cut -f1,2)" "grep: tab-delimited fields"
+
+g13=$(cd "$v12/00-Inbox" && "$NT" __grep 'a.b')
+assert_eq "./c.md${tab}1${tab}a.b" "$g13" "grep: query is a literal string"
+
+g14=$(cd "$v12/00-Inbox" && "$NT" __grep "")
+assert_eq "./a.md${tab}1${tab}
+./b.md${tab}1${tab}
+./c.md${tab}1${tab}" "$g14" "grep: empty query lists notes only"
+
+nobin="$tmp_root/no-rg-bin"
+mkdir -p "$nobin"
+for c in dirname basename sed head awk sort cat; do
+	ln -s "$(command -v "$c")" "$nobin/$c"
+done
+if (cd "$v12/00-Inbox" && PATH="$nobin" /bin/sh "$NT" __grep x) >/dev/null 2>"$tmp_root/err-grep"; then
+	fail "grep: missing rg should fail"
+else
+	assert_contains "$tmp_root/err-grep" "rg not found" "grep: missing rg message"
+fi
+
 printf '\n%d passed, %d failed\n' "$pass_count" "$fail_count"
 [ "$fail_count" -eq 0 ]

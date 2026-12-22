@@ -5,7 +5,8 @@
 # reads that vault's "Unique note creator" settings from
 # <vault>/.obsidian/zk-prefixer.json, creates a note in the configured folder
 # with the configured name format and template, and opens it in $EDITOR.
-# Also provides an fzf picker over the unique-note folder.
+# Also provides an fzf file picker and a live ripgrep (rg -i) search over the
+# unique-note folder.
 #
 # Plain POSIX sh, safe to run over SSH (e.g. Termux shortcut).
 #
@@ -26,6 +27,7 @@
 #   nt [TITLE]        Create a unique note and open it
 #   nt path [TITLE]   Print the note path (creating it if missing)
 #   nt search [QUERY] Pick a unique note with fzf and open it
+#   nt grep [QUERY]   Live rg -i search with fzf; open at the matching line
 #   nt ls [QUERY]     List unique notes (paths relative to the vault)
 #   nt folder         Print the resolved unique-note folder
 #   nt init           Create the folder and record it in the settings
@@ -36,6 +38,14 @@ SETTINGS_NAME="zk-prefixer.json"
 FORMAT_DEFAULT="YYYYMMDDHHmm"
 FOLDER_DEFAULT="${NT_FOLDER:-Unique notes}"
 SLUG_MAX=80
+TAB=$(printf '\t')
+# shellcheck disable=SC2016 # expanded by fzf's preview shell, not this script.
+GREP_PREVIEW='f={1}; n={2}; case $n in "" | *[!0-9]*) n=1 ;; esac; [ -f "$f" ] && sed -n "$((n > 3 ? n - 3 : 1)),$((n + 20))p" "$f"'
+SELF=$0
+case "$SELF" in
+*/*) SELF=$(CDPATH='' cd -- "$(dirname -- "$SELF")" && pwd -P)/$(basename -- "$SELF") ;;
+*) SELF=$(command -v -- "$SELF" 2>/dev/null || printf '%s' "$SELF") ;;
+esac
 
 die() { printf 'nt: %s\n' "$*" >&2; exit 1; }
 warn() { printf 'nt: %s\n' "$*" >&2; }
@@ -48,6 +58,7 @@ Usage:
   nt [TITLE]        Create a unique note and open it
   nt path [TITLE]   Print the note path (creating it if missing)
   nt search [QUERY] Pick a unique note with fzf and open it
+  nt grep [QUERY]   Live rg -i search with fzf; open at the matching line
   nt ls [QUERY]     List unique notes (paths relative to the vault)
   nt folder         Print the resolved unique-note folder
   nt init           Create the folder and record it in the settings
@@ -375,6 +386,67 @@ open_note() {
 	printf '%s\n' "$path"
 }
 
+open_at() {
+	# open_at <path> <line>; opens vi-family editors at the line
+	path=$1
+	line=${2:-1}
+	case "$line" in
+	"" | *[!0-9]*) line=1 ;;
+	esac
+	if [ -t 1 ]; then
+		editor=$(pick_editor)
+		case "$(basename -- "${editor%% *}")" in
+		vi | vim | nvim)
+			# shellcheck disable=SC2086 # EDITOR may carry flags.
+			exec $editor +"$line" "$path"
+			;;
+		*)
+			# shellcheck disable=SC2086 # EDITOR may carry flags.
+			exec $editor "$path"
+			;;
+		esac
+	fi
+	printf '%s:%s\n' "$path" "$line"
+}
+
+grep_results() {
+	# grep_results <query>; file<TAB>line<TAB>text, or the file list when empty.
+	# Runs in the current directory (fzf's reload helper, so no vault lookup).
+	command -v rg >/dev/null 2>&1 || die "rg not found"
+	if [ -n "${1:-}" ]; then
+		rg -i -F --line-number --no-heading --color never --no-ignore \
+			--field-match-separator "$TAB" -g '*.md' -- "$1" .
+	else
+		rg --files --no-ignore -g '*.md' . | sort |
+			awk -v t="$TAB" '{ print $0 t "1" t }'
+	fi
+}
+
+pick_grep() {
+	# pick_grep [query]; live rg search inside the unique-note folder
+	query=${1:-}
+	command -v fzf >/dev/null 2>&1 || die "fzf not found"
+	command -v rg >/dev/null 2>&1 || die "rg not found"
+	selected=$(
+		cd "$NOTE_DIR" &&
+			fzf --prompt='grep> ' --query="$query" --delimiter="$TAB" \
+				--preview "$GREP_PREVIEW" \
+				--preview-window='right:60%:wrap' \
+				--bind "start:reload('$SELF' __grep {q}),change:reload('$SELF' __grep {q})" \
+				</dev/null 2>/dev/null
+	) || true
+	[ -n "$selected" ] || exit 0
+	file=$(printf '%s' "$selected" | cut -f1)
+	line=$(printf '%s' "$selected" | cut -f2)
+	open_at "$NOTE_DIR/$file" "$line"
+}
+
+# Internal: fzf reload helper. Runs in the note folder, so skip vault lookup.
+if [ "${1:-}" = "__grep" ]; then
+	grep_results "${2:-}"
+	exit 0
+fi
+
 cmd="${1:-}"
 case "$cmd" in
 help | -h | --help)
@@ -412,10 +484,13 @@ search | s)
 	list=$(list_notes "")
 	[ -n "$list" ] || die "no notes in ${UNIQUE_FOLDER:-the vault root}"
 	selected=$(printf '%s\n' "$list" | (cd "$VAULT" && fzf --prompt='note> ' \
-		--query="$query" --preview 'sed -n "1,60p" "{}"' \
+		--query="$query" --preview 'sed -n "1,60p" {}' \
 		--preview-window='right:60%:wrap' 2>/dev/null) || true)
 	[ -n "$selected" ] || exit 0
 	open_note "$VAULT/$selected"
+	;;
+grep | g)
+	pick_grep "${2:-}"
 	;;
 ls | list)
 	list_notes "${2:-}"

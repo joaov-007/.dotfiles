@@ -17,12 +17,21 @@
 #   dl [YYYY-MM-DD]        Create/open the daily note for that date (default: today)
 #   dl path [YYYY-MM-DD]   Print the note path (creating it if missing)
 #   dl search [query]      Pick a daily note with fzf (optional initial query)
+#   dl grep [query]        Live rg -i search with fzf; open at the matching line
 #   dl help                Show this help
 set -eu
 
 VAULT="${OBSIDIAN_VAULT:-$HOME/Documents/vault/bigBrain}"
 DAILY_CONFIG="$VAULT/.obsidian/daily-notes.json"
 FORMAT_DEFAULT="YYYY-MM-DD"
+TAB=$(printf '\t')
+# shellcheck disable=SC2016 # expanded by fzf's preview shell, not this script.
+GREP_PREVIEW='f={1}; n={2}; case $n in "" | *[!0-9]*) n=1 ;; esac; [ -f "$f" ] && sed -n "$((n > 3 ? n - 3 : 1)),$((n + 20))p" "$f"'
+SELF=$0
+case "$SELF" in
+*/*) SELF=$(CDPATH='' cd -- "$(dirname -- "$SELF")" && pwd -P)/$(basename -- "$SELF") ;;
+*) SELF=$(command -v -- "$SELF" 2>/dev/null || printf '%s' "$SELF") ;;
+esac
 
 die() { printf 'dl: %s\n' "$*" >&2; exit 1; }
 
@@ -34,6 +43,7 @@ Usage:
   dl [YYYY-MM-DD]        Create/open the daily note for that date (default: today)
   dl path [YYYY-MM-DD]   Print the note path (creating it if missing)
   dl search [query]      Pick a daily note with fzf (optional initial query)
+  dl grep [query]        Live rg -i search with fzf; open at the matching line
   dl help                Show this help
 
 Environment:
@@ -61,6 +71,7 @@ else
 	TPL_FOLDER="$(json_string folder "$VAULT/.obsidian/templates.json")"
 	TEMPLATE_PATH="$VAULT/${TPL_FOLDER:+$TPL_FOLDER/}Daily Note Template.md"
 fi
+DAILY_DIR="$VAULT${NOTE_FOLDER:+/$NOTE_FOLDER}"
 
 resolve_date() {
 	# resolve_date <YYYY-MM-DD|today>
@@ -224,6 +235,67 @@ open_note() {
 	printf '%s\n' "$path"
 }
 
+open_at() {
+	# open_at <path> <line>; opens vi-family editors at the line
+	path="$1"
+	line="${2:-1}"
+	case "$line" in
+	"" | *[!0-9]*) line=1 ;;
+	esac
+	if [ -t 0 ] && [ -t 1 ]; then
+		editor="${EDITOR:-vi}"
+		case "$(basename -- "${editor%% *}")" in
+		vi | vim | nvim)
+			# shellcheck disable=SC2086 # EDITOR may carry flags.
+			exec $editor +"$line" "$path"
+			;;
+		*)
+			# shellcheck disable=SC2086 # EDITOR may carry flags.
+			exec $editor "$path"
+			;;
+		esac
+	fi
+	printf '%s:%s\n' "$path" "$line"
+}
+
+grep_results() {
+	# grep_results <query>; file<TAB>line<TAB>text, or the file list when empty.
+	# Runs in the current directory (fzf's reload helper, so no vault lookup).
+	command -v rg >/dev/null 2>&1 || die "rg not found"
+	if [ -n "${1:-}" ]; then
+		rg -i -F --line-number --no-heading --color never --no-ignore \
+			--field-match-separator "$TAB" -g '????-??-??*.md' -- "$1" .
+	else
+		rg --files --no-ignore -g '????-??-??*.md' . | sort |
+			awk -v t="$TAB" '{ print $0 t "1" t }'
+	fi
+}
+
+pick_grep() {
+	# pick_grep [query]; live rg search inside the daily-notes folder
+	query="${1:-}"
+	command -v fzf >/dev/null 2>&1 || die "fzf not found"
+	command -v rg >/dev/null 2>&1 || die "rg not found"
+	selected="$(
+		cd "$DAILY_DIR" &&
+			fzf --prompt='daily grep> ' --query="$query" --delimiter="$TAB" \
+				--preview "$GREP_PREVIEW" \
+				--preview-window='right:60%:wrap' \
+				--bind "start:reload('$SELF' __grep {q}),change:reload('$SELF' __grep {q})" \
+				</dev/null 2>/dev/null
+	) || true"
+	[ -n "$selected" ] || exit 0
+	file="$(printf '%s' "$selected" | cut -f1)"
+	line="$(printf '%s' "$selected" | cut -f2)"
+	open_at "$DAILY_DIR/$file" "$line"
+}
+
+# Internal: fzf reload helper. Runs in the daily folder, so skip vault lookup.
+if [ "${1:-}" = "__grep" ]; then
+	grep_results "${2:-}"
+	exit 0
+fi
+
 cmd="${1:-}"
 case "$cmd" in
 	"" )
@@ -244,9 +316,12 @@ case "$cmd" in
 		list="$(find "$folder" -maxdepth 1 -type f -name '????-??-??*.md' 2>/dev/null | sort -r)"
 		[ -n "$list" ] || die "no daily notes found in $folder"
 		selected="$(printf '%s\n' "$list" | fzf --prompt='daily> ' --query="$query" \
-			--preview 'sed -n "1,60p" "{}"' --preview-window='right:60%:wrap' 2>/dev/null || true)"
+			--preview 'sed -n "1,60p" {}' --preview-window='right:60%:wrap' 2>/dev/null || true)"
 		[ -n "$selected" ] || exit 0
 		open_note "$selected"
+		;;
+	grep|g)
+		pick_grep "${2:-}"
 		;;
 	-*)
 		die "unknown option: $cmd (try: dl help)"
