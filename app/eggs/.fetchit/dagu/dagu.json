@@ -1,5 +1,5 @@
 {
-"Image":"ghcr.io/dagucloud/dagu:sha256-b9149bbc26412ae975e1d7f133ca73a8bc9dce74715a41871cd9488bf2ddb7e3",
+"Image":"ghcr.io/dagucloud/dagu@sha256:94a45df967889b67f20e6b5c53920f3bcb40b1279acff670ff462bf31b2cebea",
 "Name": "dagu",
 "Env": {"DAGU_COORDINATOR_HOST": "0.0.0.0", "DAGU_COORDINATOR_ADVERTISE": "dagu", "CONTAINER_HOST": "unix:///run/podman/podman.sock"},
 "Mounts": [{"destination": "/run/podman/podman.sock", "type": "bind", "source": "/run/user/1000/podman/podman.sock", "options": ["rw"]}],
