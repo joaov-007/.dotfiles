@@ -170,7 +170,7 @@ esac
 # --- 10. grep and search require fzf -----------------------------------------
 nobin="$tmp_root/no-fzf-bin"
 mkdir -p "$nobin"
-for c in dirname basename sed head cat cut sort find rg; do
+for c in dirname basename sed head cat awk cut sort find rg; do
 	ln -s "$(command -v "$c")" "$nobin/$c"
 done
 if (cd "$v9/Daily" && OBSIDIAN_VAULT="$v9" PATH="$nobin" /bin/sh "$ML" grep x) \
@@ -233,6 +233,42 @@ assert_contains "$tmp_root/fzf-args-ml" "--disabled" "grep: fzf --disabled passe
 selected12=$(cd "$v12/Daily" && FZF_ARGS="$tmp_root/fzf-args-ml" FZF_RC=0 \
 	OBSIDIAN_VAULT="$v12" PATH="$fzf_stub:$PATH" "$ML" grep x)
 assert_eq "$v12/Daily/./2026-02.md:1" "$selected12" "grep: selected line opens cleanly"
+
+# --- 12c. custom and nested monthly formats are searchable -------------------
+v_custom="$tmp_root/vault-custom-format"
+make_vault "$v_custom"
+printf '{"monthly":{"folder":"Monthly","format":"YYYY-MM_MMMM","template":"Meta/Templates/Monthly Note Template.md"}}' \
+	>"$v_custom/.obsidian/plugins/periodic-notes/data.json"
+p_custom=$(OBSIDIAN_VAULT="$v_custom" "$ML" path 2026-04)
+printf 'first\nTwo NEEDLE custom\n' >"$p_custom"
+printf 'daily note\n' >"$v_custom/Monthly/2026-04-02.md"
+g_custom=$(cd "$v_custom/Monthly" && OBSIDIAN_VAULT="$v_custom" "$ML" __grep needle)
+assert_eq "./2026-04_April.md${tab}2${tab}Two NEEDLE custom" "$g_custom" \
+	"custom format: grep finds formatted note"
+g_custom_empty=$(cd "$v_custom/Monthly" && OBSIDIAN_VAULT="$v_custom" "$ML" __grep "")
+assert_eq "./2026-04_April.md${tab}1${tab}" "$g_custom_empty" \
+	"custom format: empty grep lists formatted note only"
+
+v_nested="$tmp_root/vault-nested-format"
+make_vault "$v_nested"
+printf '%s\n' '{"monthly":{"folder":"Monthly","format":"YYYY/MM","template":"Meta/Templates/Monthly Note Template.md"}}' \
+	>"$v_nested/.obsidian/plugins/periodic-notes/data.json"
+p_nested=$(OBSIDIAN_VAULT="$v_nested" "$ML" path 2026-05)
+assert_eq "$v_nested/Monthly/2026/05.md" "$p_nested" "nested format: path uses folders"
+printf 'first\nTwo NEEDLE nested\n' >"$p_nested"
+g_nested=$(cd "$v_nested/Monthly" && OBSIDIAN_VAULT="$v_nested" "$ML" __grep needle)
+assert_eq "./2026/05.md${tab}2${tab}Two NEEDLE nested" "$g_nested" \
+	"nested format: grep finds nested note"
+
+cat >"$fzf_stub/fzf" <<'EOF'
+#!/bin/sh
+cat >"$FZF_STDIN"
+head -n 1 "$FZF_STDIN"
+EOF
+chmod +x "$fzf_stub/fzf"
+out_nested=$(cd "$v_nested/Monthly" && FZF_STDIN="$tmp_root/fzf-stdin-ml" \
+	OBSIDIAN_VAULT="$v_nested" PATH="$fzf_stub:$PATH" "$ML" search x)
+assert_eq "$v_nested/Monthly/2026/05.md" "$out_nested" "nested format: search opens nested note"
 
 # --- 12e. EDITOR with flags works in a pty -----------------------------------
 if command -v script >/dev/null 2>&1; then

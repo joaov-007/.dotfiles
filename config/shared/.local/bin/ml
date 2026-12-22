@@ -199,6 +199,43 @@ moment_to_strftime() {
 	}'
 }
 
+format_regex() {
+	# Convert an Obsidian (moment.js) format to an ERE for note file names.
+	awk -v fmt="$1" 'BEGIN {
+		re = ""
+		while (fmt != "") {
+			if (match(fmt, /^YYYY|^YY|^MMMM|^MMM|^MM|^M|^DD|^D|^dddd|^ddd|^HH|^H|^hh|^h|^mm|^m|^ss|^s|^A|^a|^ZZ|^Z/)) {
+				tok = substr(fmt, 1, RLENGTH); fmt = substr(fmt, RLENGTH + 1)
+				if      (tok == "YYYY") re = re "[0-9][0-9][0-9][0-9]"
+				else if (tok == "YY")   re = re "[0-9][0-9]"
+				else if (tok == "MMMM") re = re "(January|February|March|April|May|June|July|August|September|October|November|December)"
+				else if (tok == "MMM")  re = re "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+				else if (tok == "MM")   re = re "[0-9][0-9]"
+				else if (tok == "M")    re = re "[0-9][0-9]?"
+				else if (tok == "DD")   re = re "[0-9][0-9]"
+				else if (tok == "D")    re = re "[0-9][0-9]?"
+				else if (tok == "dddd") re = re "(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
+				else if (tok == "ddd")  re = re "(Mon|Tue|Wed|Thu|Fri|Sat|Sun)"
+				else if (tok == "HH" || tok == "hh" || tok == "mm" || tok == "ss")
+					re = re "[0-9][0-9]"
+				else if (tok == "H" || tok == "h" || tok == "m" || tok == "s")
+					re = re "[0-9][0-9]?"
+				else if (tok == "A")    re = re "(AM|PM)"
+				else if (tok == "a")    re = re "(am|pm)"
+				else if (tok == "ZZ")   re = re "[+-][0-9][0-9][0-9][0-9]"
+				else if (tok == "Z")    re = re "[+-][0-9][0-9]:[0-9][0-9]"
+			} else {
+				c = substr(fmt, 1, 1); fmt = substr(fmt, 2)
+				if (index("\\.^$|?*+()[]{}", c) > 0) re = re "\\" c
+				else re = re c
+			}
+		}
+		printf "%s", re
+	}'
+}
+
+NOTE_REGEX="^$(format_regex "$NOTE_FORMAT")\.md$"
+
 note_path_for() {
 	# note_path_for <resolved YYYY-MM>
 	note_spec="$(moment_to_strftime "$NOTE_FORMAT")"
@@ -359,12 +396,36 @@ grep_results() {
 	command -v rg >/dev/null 2>&1 || die "rg not found"
 	if [ -n "${1:-}" ]; then
 		rg -i -F --line-number --no-heading --color never --no-ignore \
-			--field-match-separator "$TAB" -g '????-??.md' -g '????-??_*.md' \
-			-- "$1" .
+			--field-match-separator "$TAB" -g '*.md' -- "$1" . |
+			RE="$NOTE_REGEX" TAB="$TAB" awk 'BEGIN { re = ENVIRON["RE"]; t = ENVIRON["TAB"] }
+				{
+					i = index($0, t)
+					if (!i) next
+					rel = substr($0, 1, i - 1)
+					sub(/^\.\//, "", rel)
+					if (rel ~ re) print
+				}'
 	else
-		rg --files --no-ignore -g '????-??.md' -g '????-??_*.md' . | sort |
-			awk -v t="$TAB" '{ print $0 t "1" t }'
+		rg --files --no-ignore -g '*.md' . |
+			RE="$NOTE_REGEX" TAB="$TAB" awk 'BEGIN { re = ENVIRON["RE"]; t = ENVIRON["TAB"] }
+				{
+					rel = $0
+					sub(/^\.\//, "", rel)
+					if (rel ~ re) print $0 t "1" t
+				}' | sort
 	fi
+}
+
+list_monthly_notes() {
+	# list_monthly_notes <folder>; prints files matching the configured format
+	folder="$1"
+	[ -d "$folder" ] || return 0
+	find "$folder" -type f -name '*.md' -print | while IFS= read -r file; do
+		rel=${file#"$folder"/}
+		if printf '%s\n' "$rel" | grep -Eq -- "$NOTE_REGEX"; then
+			printf '%s\n' "$file"
+		fi
+	done
 }
 
 pick_grep() {
@@ -409,8 +470,7 @@ case "$cmd" in
 		folder="${NOTE_FOLDER:+$VAULT/$NOTE_FOLDER}"
 		[ -n "$folder" ] || folder="$VAULT"
 		command -v fzf >/dev/null 2>&1 || die "fzf not found"
-		list="$(find "$folder" -maxdepth 1 -type f \
-			\( -name '????-??.md' -o -name '????-??_*.md' \) 2>/dev/null | sort -r)"
+		list="$(list_monthly_notes "$folder" | sort -r)"
 		[ -n "$list" ] || die "no monthly notes found in $folder"
 		selected="$(printf '%s\n' "$list" | fzf --prompt='monthly> ' --query="$query" \
 			--preview 'sed -n "1,60p" {}' --preview-window='right:60%:wrap' 2>/dev/null || true)"

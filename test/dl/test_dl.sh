@@ -90,7 +90,7 @@ assert_eq "./2026-01-02.md${tab}1${tab}" "$g4" "grep: empty query lists daily no
 # --- 3. grep requires fzf -----------------------------------------------------
 nobin="$tmp_root/no-fzf-bin"
 mkdir -p "$nobin"
-for c in dirname basename sed head cat; do
+for c in dirname basename sed head cat awk; do
 	ln -s "$(command -v "$c")" "$nobin/$c"
 done
 if (cd "$v2/Daily" && OBSIDIAN_VAULT="$v2" PATH="$nobin" /bin/sh "$DL" grep x) \
@@ -124,7 +124,48 @@ selected=$(cd "$v2/Daily" && FZF_ARGS="$tmp_root/fzf-args" FZF_RC=0 \
 	OBSIDIAN_VAULT="$v2" PATH="$fzf_stub:$PATH" "$DL" grep needle)
 assert_eq "$v2/Daily/./2026-01-02.md:2" "$selected" "grep: selected line opens cleanly"
 
-# --- 4. EDITOR with flags works in a pty -------------------------------------
+# --- 3c. custom and nested formats are searchable -----------------------------
+v_custom="$tmp_root/vault-custom-format"
+mkdir -p "$v_custom/.obsidian" "$v_custom/Daily"
+printf '%s\n' '{"folder":"Daily","format":"DD-MM-YYYY"}' \
+	>"$v_custom/.obsidian/daily-notes.json"
+p_custom=$(OBSIDIAN_VAULT="$v_custom" "$DL" path 2026-01-02)
+assert_eq "$v_custom/Daily/02-01-2026.md" "$p_custom" "custom format: path uses format"
+printf 'first\nTwo NEEDLE custom\n' >"$p_custom"
+printf 'not a daily note\n' >"$v_custom/Daily/notes.md"
+g_custom=$(cd "$v_custom/Daily" && OBSIDIAN_VAULT="$v_custom" "$DL" __grep needle)
+assert_eq "./02-01-2026.md${tab}2${tab}Two NEEDLE custom" "$g_custom" \
+	"custom format: grep finds formatted note"
+g_custom_empty=$(cd "$v_custom/Daily" && OBSIDIAN_VAULT="$v_custom" "$DL" __grep "")
+assert_eq "./02-01-2026.md${tab}1${tab}" "$g_custom_empty" \
+	"custom format: empty grep lists formatted note only"
+
+cat >"$fzf_stub/fzf" <<'EOF'
+#!/bin/sh
+cat >"$FZF_STDIN"
+head -n 1 "$FZF_STDIN"
+EOF
+chmod +x "$fzf_stub/fzf"
+out_custom=$(cd "$v_custom/Daily" && FZF_STDIN="$tmp_root/fzf-stdin-custom" \
+	OBSIDIAN_VAULT="$v_custom" PATH="$fzf_stub:$PATH" "$DL" search foo)
+assert_eq "$v_custom/Daily/02-01-2026.md" "$out_custom" "custom format: search opens formatted note"
+assert_contains "$tmp_root/fzf-stdin-custom" "02-01-2026.md" "custom format: search lists formatted note"
+
+v_nested="$tmp_root/vault-nested-format"
+mkdir -p "$v_nested/.obsidian" "$v_nested/Daily"
+printf '%s\n' '{"folder":"Daily","format":"YYYY/MM/DD"}' \
+	>"$v_nested/.obsidian/daily-notes.json"
+p_nested=$(OBSIDIAN_VAULT="$v_nested" "$DL" path 2026-01-02)
+assert_eq "$v_nested/Daily/2026/01/02.md" "$p_nested" "nested format: path uses folders"
+printf 'first\nTwo NEEDLE nested\n' >"$p_nested"
+g_nested=$(cd "$v_nested/Daily" && OBSIDIAN_VAULT="$v_nested" "$DL" __grep needle)
+assert_eq "./2026/01/02.md${tab}2${tab}Two NEEDLE nested" "$g_nested" \
+	"nested format: grep finds nested note"
+out_nested=$(cd "$v_nested/Daily" && FZF_STDIN="$tmp_root/fzf-stdin-nested" \
+	OBSIDIAN_VAULT="$v_nested" PATH="$fzf_stub:$PATH" "$DL" search foo)
+assert_eq "$v_nested/Daily/2026/01/02.md" "$out_nested" "nested format: search opens nested note"
+
+# --- 3e. EDITOR with flags works in a pty -------------------------------------
 if command -v script >/dev/null 2>&1; then
 	fake_editor="$tmp_root/fake-editor"
 	cat >"$fake_editor" <<'EOF'
