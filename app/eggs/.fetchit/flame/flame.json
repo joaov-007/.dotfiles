@@ -1,5 +1,5 @@
 {
-"Image":"docker.io/pawelmalak/flame:multiarch",
+"Image":"docker.io/pawelmalak/flame@sha256:1f167a21793a8ae19310b180721a8aa0bacfb2a50ba3fe4aca3a6299104f3b18",
 "Name": "flame",
 "Env": {"PASSWORD_FILE": "/run/flame_password"},
 "Mounts": [
