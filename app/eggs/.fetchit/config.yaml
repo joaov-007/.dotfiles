@@ -1,38 +1,35 @@
 targetConfigs:
 - url: https://github.com/joaov-007/.dotfiles
   branch: app
-  raw:
-  - name: caddy
-    targetPath: app/eggs/.fetchit/caddy
+  quadlet:
+  - name: eggs
     schedule: "*/1 * * * *"
-    pullImage: true
-  - name: gotify
-    targetPath: app/eggs/.fetchit/gotify
-    schedule: "*/1 * * * *"
-    pullImage: true
-  - name: dagu
-    targetPath: app/eggs/.fetchit/dagu
-    schedule: "*/1 * * * *"
-    pullImage: true
-  - name: flame
-    targetPath: app/eggs/.fetchit/flame
-    schedule: "*/1 * * * *"
-    pullImage: true
+    targetPath: app/eggs/.fetchit/quadlet
+    root: false
+    hostHome: /home/app
+    hostConfigHome: /home/app/.config
+    hostRuntimeDir: /run/user/1000
+    start: true
+    restart: true
 
-# --- Quadlet bundle with caddy labels (opt-in) ---------------------------
-# Do NOT enable while the raw entries above manage the same containers:
-# FetchIt refuses to overwrite services it does not own.
-# Requires Podman 5.7+ (5.x), cgroup v2, a running user systemd manager,
-# lingering enabled for the user, and a FetchIt release with Quadlet support.
+# --- Raw method (kept for reference; do NOT run alongside the quadlet
+#     bundle above, FetchIt refuses to overwrite services it does not own) ---
 # - url: https://github.com/joaov-007/.dotfiles
 #   branch: app
-#   quadlet:
-#   - name: eggs
+#   raw:
+#   - name: caddy
+#     targetPath: app/eggs/.fetchit/caddy
 #     schedule: "*/1 * * * *"
-#     targetPath: app/eggs/.fetchit/quadlet
-#     root: false
-#     hostHome: /home/app
-#     hostConfigHome: /home/app/.config
-#     hostRuntimeDir: /run/user/1000
-#     start: true
-#     restart: true
+#     pullImage: true
+#   - name: gotify
+#     targetPath: app/eggs/.fetchit/gotify
+#     schedule: "*/1 * * * *"
+#     pullImage: true
+#   - name: dagu
+#     targetPath: app/eggs/.fetchit/dagu
+#     schedule: "*/1 * * * *"
+#     pullImage: true
+#   - name: flame
+#     targetPath: app/eggs/.fetchit/flame
+#     schedule: "*/1 * * * *"
+#     pullImage: true
