@@ -1,0 +1,16 @@
+{
+"Image":"docker.io/pawelmalak/flame:multiarch",
+"Name": "flame",
+"Env": {"PASSWORD_FILE": "/run/flame_password"},
+"Mounts": [
+"/opt/mount/flame/password:/run/flame_password:ro",
+"/run/user/1000/podman/podman.sock:/var/run/docker.sock"
+],
+"Volumes": ["flame-data:/app/data"],
+"Ports": [{
+"host_ip": "127.0.0.1",
+"container_port": 5005,
+"host_port": 5005,
+"range": 0,
+"protocol": "tcp"}]
+}

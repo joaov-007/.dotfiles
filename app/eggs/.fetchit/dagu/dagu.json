@@ -1,8 +1,13 @@
 {
 "Image":"ghcr.io/dagucloud/dagu:sha256-b9149bbc26412ae975e1d7f133ca73a8bc9dce74715a41871cd9488bf2ddb7e3",
 "Name": "dagu",
-"Env": {},
-"Mounts": "",
-"Volumes": "",
-"Ports": []
+"Env": {"DAGU_COORDINATOR_HOST": "0.0.0.0", "DAGU_COORDINATOR_ADVERTISE": "dagu", "CONTAINER_HOST": "unix:///run/podman/podman.sock"},
+"Mounts": ["/run/user/1000/podman/podman.sock:/run/podman/podman.sock"],
+"Volumes": ["dagu-data:/var/lib/dagu"],
+"Ports": [{
+"host_ip": "127.0.0.1",
+"container_port": 8080,
+"host_port": 8080,
+"range": 0,
+"protocol": "tcp"}]
 }

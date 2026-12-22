@@ -1,0 +1,15 @@
+[Unit]
+Description=Gotify notification server
+
+[Container]
+Image=ghcr.io/gotify/server:master
+ContainerName=gotify
+PublishPort=127.0.0.1:8081:80
+Volume=gotify-data.volume:/app/data
+Label=caddy=:80 { handle_path /gotify/* { reverse_proxy gotify:80 } }
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,18 @@
+[Unit]
+Description=Flame dashboard
+
+[Container]
+Image=docker.io/pawelmalak/flame:multiarch
+ContainerName=flame
+PublishPort=127.0.0.1:5005:5005
+Environment=PASSWORD_FILE=/run/flame_password
+Volume=%h/.fetchit/flame/password:/run/flame_password:ro
+Volume=flame-data.volume:/app/data
+Label=caddy=:80 { handle_path /flame/* { reverse_proxy flame:5005 } }
+Label=caddy_1=:80 { handle { reverse_proxy flame:5005 } }
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

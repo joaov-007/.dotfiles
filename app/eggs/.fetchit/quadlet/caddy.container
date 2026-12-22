@@ -1,0 +1,19 @@
+[Unit]
+Description=Caddy reverse proxy with container-label discovery
+
+[Container]
+Image=docker.io/lucaslorentz/caddy-docker-proxy:2.13.1-alpine
+ContainerName=caddy
+PublishPort=80:80
+PublishPort=443:443
+Environment=CADDY_DOCKER_MODE=docker
+Volume=%t/podman/podman.sock:/var/run/docker.sock
+Volume=%h/.fetchit/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+Volume=caddy-data.volume:/data
+Volume=caddy-config.volume:/config
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

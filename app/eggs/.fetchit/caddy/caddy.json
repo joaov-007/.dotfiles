@@ -1,0 +1,14 @@
+{
+"Image":"docker.io/lucaslorentz/caddy-docker-proxy:2.13.1-alpine",
+"Name": "caddy",
+"Env": {"CADDY_DOCKER_MODE": "docker"},
+"Mounts": [
+"/opt/mount/caddy/Caddyfile:/etc/caddy/Caddyfile:ro",
+"/run/user/1000/podman/podman.sock:/var/run/docker.sock"
+],
+"Volumes": ["caddy-data:/data", "caddy-config:/config"],
+"Ports": [
+{"host_ip": "0.0.0.0", "container_port": 80, "host_port": 80, "range": 0, "protocol": "tcp"},
+{"host_ip": "0.0.0.0", "container_port": 443, "host_port": 443, "range": 0, "protocol": "tcp"}
+]
+}

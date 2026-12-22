@@ -1,0 +1,13 @@
+{
+"Image":"ghcr.io/gotify/server:master",
+"Name": "gotify",
+"Env": {},
+"Mounts": "",
+"Volumes": ["gotify-data:/app/data"],
+"Ports": [{
+"host_ip": "127.0.0.1",
+"container_port": 80,
+"host_port": 8081,
+"range": 0,
+"protocol": "tcp"}]
+}
