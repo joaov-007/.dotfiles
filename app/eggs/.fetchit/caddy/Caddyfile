@@ -1,14 +1,15 @@
 # Managed via FetchIt.
 # Reachable only over the VPN (tailscale0 is the only allowed interface in ufw).
 # Containers share the Podman network "eggs", so Caddy reaches them by name.
+# Each app is served at the root of its own port to avoid subpath breakage.
 :80 {
-	handle_path /gotify/* {
-		reverse_proxy gotify:80
-	}
-	handle_path /dagu/* {
-		reverse_proxy dagu:8080
-	}
-	handle {
-		reverse_proxy flame:5005
-	}
+	reverse_proxy flame:5005
+}
+
+:9000 {
+	reverse_proxy dagu:8080
+}
+
+:9001 {
+	reverse_proxy gotify:80
 }
