@@ -3,14 +3,9 @@
 "Name": "flame",
 "Env": {"PASSWORD_FILE": "/run/flame_password"},
 "Mounts": [
-"/opt/mount/flame/password:/run/flame_password:ro",
-"/run/user/1000/podman/podman.sock:/var/run/docker.sock"
+{"destination": "/run/flame_password", "type": "bind", "source": "/home/app/.fetchit/flame/password", "options": ["ro"]},
+{"destination": "/var/run/docker.sock", "type": "bind", "source": "/run/user/1000/podman/podman.sock", "options": ["rw"]}
 ],
-"Volumes": ["flame-data:/app/data"],
-"Ports": [{
-"host_ip": "127.0.0.1",
-"container_port": 5005,
-"host_port": 5005,
-"range": 0,
-"protocol": "tcp"}]
+"Volumes": [{"name": "flame-data", "dest": "/app/data", "create": true}],
+"Ports": [{"host_ip": "127.0.0.1", "container_port": 5005, "host_port": 5005, "range": 0, "protocol": "tcp"}]
 }

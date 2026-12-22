@@ -3,10 +3,10 @@
 "Name": "caddy",
 "Env": {"CADDY_DOCKER_MODE": "docker"},
 "Mounts": [
-"/opt/mount/caddy/Caddyfile:/etc/caddy/Caddyfile:ro",
-"/run/user/1000/podman/podman.sock:/var/run/docker.sock"
+{"destination": "/etc/caddy/Caddyfile", "type": "bind", "source": "/home/app/.fetchit/caddy/Caddyfile", "options": ["ro"]},
+{"destination": "/var/run/docker.sock", "type": "bind", "source": "/run/user/1000/podman/podman.sock", "options": ["rw"]}
 ],
-"Volumes": ["caddy-data:/data", "caddy-config:/config"],
+"Volumes": [{"name": "caddy-data", "dest": "/data", "create": true}, {"name": "caddy-config", "dest": "/config", "create": true}],
 "Ports": [
 {"host_ip": "0.0.0.0", "container_port": 80, "host_port": 80, "range": 0, "protocol": "tcp"},
 {"host_ip": "0.0.0.0", "container_port": 443, "host_port": 443, "range": 0, "protocol": "tcp"}

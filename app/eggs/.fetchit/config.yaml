@@ -1,35 +1,36 @@
 targetConfigs:
 - url: https://github.com/joaov-007/.dotfiles
-  branch: app
-  quadlet:
-  - name: eggs
+  branch: dev
+  raw:
+  - name: caddy
+    targetPath: app/eggs/.fetchit/caddy
     schedule: "*/1 * * * *"
-    targetPath: app/eggs/.fetchit/quadlet
-    root: false
-    hostHome: /home/app
-    hostConfigHome: /home/app/.config
-    hostRuntimeDir: /run/user/1000
-    start: true
-    restart: true
+    pullImage: true
+  - name: gotify
+    targetPath: app/eggs/.fetchit/gotify
+    schedule: "*/1 * * * *"
+    pullImage: true
+  - name: dagu
+    targetPath: app/eggs/.fetchit/dagu
+    schedule: "*/1 * * * *"
+    pullImage: true
+  - name: flame
+    targetPath: app/eggs/.fetchit/flame
+    schedule: "*/1 * * * *"
+    pullImage: true
 
-# --- Raw method (kept for reference; do NOT run alongside the quadlet
-#     bundle above, FetchIt refuses to overwrite services it does not own) ---
+# --- Quadlet bundle with caddy labels (opt-in) ---------------------------
+# Requires Podman 5.7+ on the host; the Pi runs 5.4.2, so this stays off.
+# Do NOT enable while the raw entries above manage the same containers.
 # - url: https://github.com/joaov-007/.dotfiles
-#   branch: app
-#   raw:
-#   - name: caddy
-#     targetPath: app/eggs/.fetchit/caddy
+#   branch: dev
+#   quadlet:
+#   - name: eggs
 #     schedule: "*/1 * * * *"
-#     pullImage: true
-#   - name: gotify
-#     targetPath: app/eggs/.fetchit/gotify
-#     schedule: "*/1 * * * *"
-#     pullImage: true
-#   - name: dagu
-#     targetPath: app/eggs/.fetchit/dagu
-#     schedule: "*/1 * * * *"
-#     pullImage: true
-#   - name: flame
-#     targetPath: app/eggs/.fetchit/flame
-#     schedule: "*/1 * * * *"
-#     pullImage: true
+#     targetPath: app/eggs/.fetchit/quadlet
+#     root: false
+#     hostHome: /home/app
+#     hostConfigHome: /home/app/.config
+#     hostRuntimeDir: /run/user/1000
+#     start: true
+#     restart: true
