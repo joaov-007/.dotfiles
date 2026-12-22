@@ -118,6 +118,7 @@ if (cd "$v2/Daily" && FZF_ARGS="$tmp_root/fzf-args" FZF_RC=130 \
 else
 	fail "grep: cancel exits 0" "rc=$?"
 fi
+assert_contains "$tmp_root/fzf-args" "--disabled" "grep: fzf --disabled passed"
 
 selected=$(cd "$v2/Daily" && FZF_ARGS="$tmp_root/fzf-args" FZF_RC=0 \
 	OBSIDIAN_VAULT="$v2" PATH="$fzf_stub:$PATH" "$DL" grep needle)

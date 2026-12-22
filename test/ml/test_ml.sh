@@ -229,6 +229,7 @@ if (cd "$v12/Daily" && FZF_ARGS="$tmp_root/fzf-args-ml" FZF_RC=130 \
 else
 	fail "grep: cancel exits 0" "rc=$?"
 fi
+assert_contains "$tmp_root/fzf-args-ml" "--disabled" "grep: fzf --disabled passed"
 selected12=$(cd "$v12/Daily" && FZF_ARGS="$tmp_root/fzf-args-ml" FZF_RC=0 \
 	OBSIDIAN_VAULT="$v12" PATH="$fzf_stub:$PATH" "$ML" grep x)
 assert_eq "$v12/Daily/./2026-02.md:1" "$selected12" "grep: selected line opens cleanly"

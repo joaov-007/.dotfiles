@@ -429,7 +429,7 @@ pick_grep() {
 	command -v rg >/dev/null 2>&1 || die "rg not found"
 	selected=$(
 		cd "$NOTE_DIR" &&
-			fzf --prompt='grep> ' --query="$query" --delimiter="$TAB" \
+			fzf --disabled --prompt='grep> ' --query="$query" --delimiter="$TAB" \
 				--preview "$GREP_PREVIEW" \
 				--preview-window='right:60%:wrap' \
 				--bind "start:reload('$SELF' __grep {q}),change:reload('$SELF' __grep {q})" \

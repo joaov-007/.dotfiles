@@ -206,6 +206,7 @@ if (cd "$v12/00-Inbox" && FZF_ARGS="$tmp_root/fzf-args" FZF_RC=130 \
 else
 	fail "grep: cancel exits 0" "rc=$?"
 fi
+assert_contains "$tmp_root/fzf-args" "--disabled" "grep: fzf --disabled passed"
 
 selected=$(cd "$v12/00-Inbox" && FZF_ARGS="$tmp_root/fzf-args" FZF_RC=0 \
 	PATH="$fzf_stub:$PATH" "$NT" grep needle)
