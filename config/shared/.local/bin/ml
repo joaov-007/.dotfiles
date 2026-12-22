@@ -433,6 +433,7 @@ pick_grep() {
 	query="${1:-}"
 	command -v fzf >/dev/null 2>&1 || die "fzf not found"
 	command -v rg >/dev/null 2>&1 || die "rg not found"
+	[ -d "$MONTHLY_DIR" ] || die "monthly folder not found: $MONTHLY_DIR"
 	selected=$(
 		cd "$MONTHLY_DIR" &&
 			fzf --disabled --prompt='monthly grep> ' --query="$query" --delimiter="$TAB" \
@@ -470,6 +471,7 @@ case "$cmd" in
 		folder="${NOTE_FOLDER:+$VAULT/$NOTE_FOLDER}"
 		[ -n "$folder" ] || folder="$VAULT"
 		command -v fzf >/dev/null 2>&1 || die "fzf not found"
+		[ -d "$folder" ] || die "monthly folder not found: $folder"
 		list="$(list_monthly_notes "$folder" | sort -r)"
 		[ -n "$list" ] || die "no monthly notes found in $folder"
 		selected="$(printf '%s\n' "$list" | fzf --prompt='monthly> ' --query="$query" \

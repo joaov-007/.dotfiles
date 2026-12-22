@@ -100,7 +100,7 @@ else
 	assert_contains "$tmp_root/err-fzf" "fzf not found" "grep: missing fzf message"
 fi
 
-# --- 3b. picker cancel and selection ------------------------------------------
+# --- 3b. picker args, cancel, and selection -----------------------------------
 fzf_stub="$tmp_root/fzf-stub"
 mkdir -p "$fzf_stub"
 cat >"$fzf_stub/fzf" <<'EOF'
@@ -164,6 +164,17 @@ assert_eq "./2026/01/02.md${tab}2${tab}Two NEEDLE nested" "$g_nested" \
 out_nested=$(cd "$v_nested/Daily" && FZF_STDIN="$tmp_root/fzf-stdin-nested" \
 	OBSIDIAN_VAULT="$v_nested" PATH="$fzf_stub:$PATH" "$DL" search foo)
 assert_eq "$v_nested/Daily/2026/01/02.md" "$out_nested" "nested format: search opens nested note"
+
+# --- 3d. missing daily folder gives a clear error -----------------------------
+v_missing="$tmp_root/vault-missing-folder"
+mkdir -p "$v_missing/.obsidian"
+printf '%s\n' '{"folder":"Missing"}' >"$v_missing/.obsidian/daily-notes.json"
+if (cd "$v_missing" && OBSIDIAN_VAULT="$v_missing" "$DL" grep x) \
+	>/dev/null 2>"$tmp_root/err-missing"; then
+	fail "missing folder: grep should fail"
+else
+	assert_contains "$tmp_root/err-missing" "daily folder not found" "missing folder: clear message"
+fi
 
 # --- 3e. EDITOR with flags works in a pty -------------------------------------
 if command -v script >/dev/null 2>&1; then

@@ -353,6 +353,7 @@ pick_grep() {
 	query="${1:-}"
 	command -v fzf >/dev/null 2>&1 || die "fzf not found"
 	command -v rg >/dev/null 2>&1 || die "rg not found"
+	[ -d "$DAILY_DIR" ] || die "daily folder not found: $DAILY_DIR"
 	selected=$(
 		cd "$DAILY_DIR" &&
 			fzf --disabled --prompt='daily grep> ' --query="$query" --delimiter="$TAB" \
@@ -390,6 +391,7 @@ case "$cmd" in
 		folder="${NOTE_FOLDER:+$VAULT/$NOTE_FOLDER}"
 		[ -n "$folder" ] || folder="$VAULT"
 		command -v fzf >/dev/null 2>&1 || die "fzf not found"
+		[ -d "$folder" ] || die "daily folder not found: $folder"
 		list="$(list_daily_notes "$folder" | sort -r)"
 		[ -n "$list" ] || die "no daily notes found in $folder"
 		selected="$(printf '%s\n' "$list" | fzf --prompt='daily> ' --query="$query" \

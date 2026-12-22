@@ -212,7 +212,7 @@ chmod +x "$stub/fzf"
 out12=$(cd "$v12/Daily" && OBSIDIAN_VAULT="$v12" PATH="$stub:$PATH" "$ML" search 2026-02)
 assert_eq "$v12/Daily/2026-02.md" "$out12" "search: opens selected monthly note"
 
-# --- 12b. live grep picker cancel and selection -------------------------------
+# --- 12b. live grep picker args, cancel, and selection -----------------------
 fzf_stub="$tmp_root/fzf-stub-grep"
 mkdir -p "$fzf_stub"
 cat >"$fzf_stub/fzf" <<'EOF'
@@ -269,6 +269,18 @@ chmod +x "$fzf_stub/fzf"
 out_nested=$(cd "$v_nested/Monthly" && FZF_STDIN="$tmp_root/fzf-stdin-ml" \
 	OBSIDIAN_VAULT="$v_nested" PATH="$fzf_stub:$PATH" "$ML" search x)
 assert_eq "$v_nested/Monthly/2026/05.md" "$out_nested" "nested format: search opens nested note"
+
+# --- 12d. missing monthly folder gives a clear error -------------------------
+v_missing="$tmp_root/vault-missing-folder"
+make_vault "$v_missing"
+printf '%s\n' '{"monthly":{"folder":"Missing","format":"YYYY-MM"}}' \
+	>"$v_missing/.obsidian/plugins/periodic-notes/data.json"
+if (cd "$v_missing" && OBSIDIAN_VAULT="$v_missing" "$ML" grep x) \
+	>/dev/null 2>"$tmp_root/err-missing"; then
+	fail "missing folder: grep should fail"
+else
+	assert_contains "$tmp_root/err-missing" "monthly folder not found" "missing folder: clear message"
+fi
 
 # --- 12e. EDITOR with flags works in a pty -----------------------------------
 if command -v script >/dev/null 2>&1; then

@@ -189,7 +189,7 @@ else
 	assert_contains "$tmp_root/err-grep" "rg not found" "grep: missing rg message"
 fi
 
-# --- 12. live grep picker cancel and selection --------------------------------
+# --- 12. live grep picker args, cancel, and selection ------------------------
 fzf_stub="$tmp_root/fzf-stub"
 mkdir -p "$fzf_stub"
 cat >"$fzf_stub/fzf" <<'EOF'
