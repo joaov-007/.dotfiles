@@ -1,10 +1,9 @@
 {
-"Image":"docker.io/lucaslorentz/caddy-docker-proxy@sha256:a5d1fe669555145fe192447cfdda5911392c1be3e60cd337aefc573db176ba22",
+"Image":"docker.io/library/caddy@sha256:9ee998103a2bc0d4392bbe9738b4069da1562d6920b3cd8088cfd098a8270120",
 "Name": "caddy",
-"Env": {"CADDY_DOCKER_MODE": "docker"},
+"Env": {},
 "Mounts": [
-{"destination": "/etc/caddy/Caddyfile", "type": "bind", "source": "/home/app/.fetchit/caddy/Caddyfile", "options": ["ro"]},
-{"destination": "/var/run/docker.sock", "type": "bind", "source": "/run/user/1000/podman/podman.sock", "options": ["rw"]}
+{"destination": "/etc/caddy/Caddyfile", "type": "bind", "source": "/home/app/.fetchit/caddy/Caddyfile", "options": ["ro"]}
 ],
 "Volumes": [{"name": "caddy-data", "dest": "/data", "create": true}, {"name": "caddy-config", "dest": "/config", "create": true}],
 "Ports": [

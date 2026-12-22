@@ -1,13 +1,7 @@
 # Managed via FetchIt.
 # Reachable only over the VPN (tailscale0 is the only allowed interface in ufw).
-#
-# caddy-docker-proxy also turns container labels into routes, but the FetchIt
-# Raw method cannot attach labels, so the known services are routed statically
-# here. Add a container with a `caddy` label to get a route automatically.
-{
-	docker
-}
-
+# The FetchIt Raw method cannot attach container labels, so routes are static.
+# Add a service here (and in config.yaml) to publish it through the proxy.
 :80 {
 	handle_path /gotify/* {
 		reverse_proxy host.containers.internal:8081
