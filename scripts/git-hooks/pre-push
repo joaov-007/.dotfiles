@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Deploy app/eggs/.fetchit to the Raspberry Pi automatically when pushing
+# the `app` branch. Non-blocking: a deploy failure never cancels the push.
+#
+# Override with env vars:
+#   DEPLOY_HOST DEPLOY_USER DEPLOY_PORT DEPLOY_KEY DEPLOY_PATH DEPLOY_OWNER LOCAL_DIR
+set -uo pipefail
+
+DEPLOY_HOST="${DEPLOY_HOST:-100.111.238.122}"
+DEPLOY_USER="${DEPLOY_USER:-admin}"
+DEPLOY_PORT="${DEPLOY_PORT:-9999}"
+DEPLOY_KEY="${DEPLOY_KEY:-$HOME/.ssh/eggs}"
+DEPLOY_PATH="${DEPLOY_PATH:-/home/app/.fetchit}"
+DEPLOY_OWNER="${DEPLOY_OWNER:-app:app}"
+LOCAL_DIR="${LOCAL_DIR:-app/eggs/.fetchit}"
+DEPLOY_BRANCH="${DEPLOY_BRANCH:-dev}"
+
+deploy=false
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = "refs/heads/${DEPLOY_BRANCH}" ] && deploy=true
+done
+
+$deploy || exit 0
+[ -d "$LOCAL_DIR" ] || exit 0
+
+echo "[pre-push] deploying ${LOCAL_DIR} -> ${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}" >&2
+
+( cd "$(dirname "$LOCAL_DIR")" && tar czf - "$(basename "$LOCAL_DIR")" ) | \
+  ssh -i "$DEPLOY_KEY" -p "$DEPLOY_PORT" -o StrictHostKeyChecking=accept-new \
+      "$DEPLOY_USER@$DEPLOY_HOST" \
+      "sudo mkdir -p '$(dirname "$DEPLOY_PATH")' && \
+       sudo tar xzf - -C '$(dirname "$DEPLOY_PATH")' && \
+       sudo chown -R ${DEPLOY_OWNER} '$DEPLOY_PATH'"
+status=$?
+
+if [ "$status" -ne 0 ]; then
+  echo "[pre-push] deploy FAILED (exit $status) - push continues" >&2
+fi
+exit 0
