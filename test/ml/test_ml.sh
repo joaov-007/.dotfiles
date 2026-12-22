@@ -212,6 +212,27 @@ chmod +x "$stub/fzf"
 out12=$(cd "$v12/Daily" && OBSIDIAN_VAULT="$v12" PATH="$stub:$PATH" "$ML" search 2026-02)
 assert_eq "$v12/Daily/2026-02.md" "$out12" "search: opens selected monthly note"
 
+# --- 12b. live grep picker cancel and selection -------------------------------
+fzf_stub="$tmp_root/fzf-stub-grep"
+mkdir -p "$fzf_stub"
+cat >"$fzf_stub/fzf" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$@" >"$FZF_ARGS"
+[ "${FZF_RC:-0}" = 0 ] || exit "$FZF_RC"
+printf './2026-02.md\t1\tfebruary\n'
+EOF
+chmod +x "$fzf_stub/fzf"
+if (cd "$v12/Daily" && FZF_ARGS="$tmp_root/fzf-args-ml" FZF_RC=130 \
+	OBSIDIAN_VAULT="$v12" PATH="$fzf_stub:$PATH" "$ML" grep x) \
+	>/dev/null 2>"$tmp_root/err-grep-cancel"; then
+	pass "grep: cancel exits 0"
+else
+	fail "grep: cancel exits 0" "rc=$?"
+fi
+selected12=$(cd "$v12/Daily" && FZF_ARGS="$tmp_root/fzf-args-ml" FZF_RC=0 \
+	OBSIDIAN_VAULT="$v12" PATH="$fzf_stub:$PATH" "$ML" grep x)
+assert_eq "$v12/Daily/./2026-02.md:1" "$selected12" "grep: selected line opens cleanly"
+
 # --- 12e. EDITOR with flags works in a pty -----------------------------------
 if command -v script >/dev/null 2>&1; then
 	fake_editor="$tmp_root/fake-editor"

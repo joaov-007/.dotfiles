@@ -189,5 +189,27 @@ else
 	assert_contains "$tmp_root/err-grep" "rg not found" "grep: missing rg message"
 fi
 
+# --- 12. live grep picker cancel and selection --------------------------------
+fzf_stub="$tmp_root/fzf-stub"
+mkdir -p "$fzf_stub"
+cat >"$fzf_stub/fzf" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$@" >"$FZF_ARGS"
+[ "${FZF_RC:-0}" = 0 ] || exit "$FZF_RC"
+printf './a.md\t2\tBeta NEEDLE here\n'
+EOF
+chmod +x "$fzf_stub/fzf"
+
+if (cd "$v12/00-Inbox" && FZF_ARGS="$tmp_root/fzf-args" FZF_RC=130 \
+	PATH="$fzf_stub:$PATH" "$NT" grep needle) >/dev/null 2>"$tmp_root/err-grep-cancel"; then
+	pass "grep: cancel exits 0"
+else
+	fail "grep: cancel exits 0" "rc=$?"
+fi
+
+selected=$(cd "$v12/00-Inbox" && FZF_ARGS="$tmp_root/fzf-args" FZF_RC=0 \
+	PATH="$fzf_stub:$PATH" "$NT" grep needle)
+assert_eq "$v12/00-Inbox/./a.md:2" "$selected" "grep: selected line opens cleanly"
+
 printf '\n%d passed, %d failed\n' "$pass_count" "$fail_count"
 [ "$fail_count" -eq 0 ]

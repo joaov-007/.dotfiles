@@ -291,14 +291,14 @@ pick_grep() {
 	query="${1:-}"
 	command -v fzf >/dev/null 2>&1 || die "fzf not found"
 	command -v rg >/dev/null 2>&1 || die "rg not found"
-	selected="$(
+	selected=$(
 		cd "$DAILY_DIR" &&
 			fzf --prompt='daily grep> ' --query="$query" --delimiter="$TAB" \
 				--preview "$GREP_PREVIEW" \
 				--preview-window='right:60%:wrap' \
 				--bind "start:reload('$SELF' __grep {q}),change:reload('$SELF' __grep {q})" \
 				</dev/null 2>/dev/null
-	) || true"
+	) || true
 	[ -n "$selected" ] || exit 0
 	file="$(printf '%s' "$selected" | cut -f1)"
 	line="$(printf '%s' "$selected" | cut -f2)"
