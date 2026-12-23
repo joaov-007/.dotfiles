@@ -15,6 +15,7 @@ PublishPort=0.0.0.0:80:80
 PublishPort=0.0.0.0:443:443
 PublishPort=0.0.0.0:9000:9000
 PublishPort=0.0.0.0:9001:9001
+PublishPort=0.0.0.0:9002:9002
 Network=eggs.network
 Volume=./Caddyfile:/etc/caddy/Caddyfile:ro
 Volume=caddy-data.volume:/data

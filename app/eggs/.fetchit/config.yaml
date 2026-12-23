@@ -20,6 +20,10 @@ targetConfigs:
 #     targetPath: app/eggs/.fetchit/flame
 #     schedule: "*/1 * * * *"
 #     pullImage: true
+#   - name: dozzle
+#     targetPath: app/eggs/.fetchit/dozzle
+#     schedule: "*/1 * * * *"
+#     pullImage: true
 
 # --- Quadlet bundle ------------------------------------------------------
 # FetchIt's quadlet helper refuses Podman outside 5.7 <= v < 6, so this needs

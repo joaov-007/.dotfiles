@@ -13,3 +13,7 @@
 :9001 {
 	reverse_proxy gotify:80
 }
+
+:9002 {
+	reverse_proxy dozzle:8080
+}

@@ -1,0 +1,11 @@
+{
+"Image":"docker.io/amir20/dozzle@sha256:e61a347d510c528b9b6eabcea385489fcc3cb06290a9102d146a4e2697d41215",
+"Name": "dozzle",
+"Env": {"DOZZLE_NO_ANALYTICS": "true"},
+"Mounts": [
+{"destination": "/var/run/docker.sock", "type": "bind", "source": "/run/user/1000/podman/podman.sock", "options": ["ro"]}
+],
+"Volumes": [],
+"Networks": ["eggs"],
+"Ports": [{"host_ip": "127.0.0.1", "container_port": 8080, "host_port": 8082, "range": 0, "protocol": "tcp"}]
+}

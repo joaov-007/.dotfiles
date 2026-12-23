@@ -1,0 +1,23 @@
+[Unit]
+Description=Dozzle container log viewer
+Documentation=https://github.com/joaov-007/.dotfiles/tree/dev/app/eggs/.fetchit
+
+[Container]
+Image=docker.io/amir20/dozzle@sha256:e61a347d510c528b9b6eabcea385489fcc3cb06290a9102d146a4e2697d41215
+ContainerName=dozzle
+Label=stack=eggs
+Label=component=dozzle
+Label=managed-by=fetchit
+Label=org.opencontainers.image.title=Dozzle
+Label="org.opencontainers.image.description=Web UI for container logs"
+Label=org.opencontainers.image.source=https://github.com/joaov-007/.dotfiles
+PublishPort=127.0.0.1:8082:8080
+Environment=DOZZLE_NO_ANALYTICS=true
+Volume=%t/podman/podman.sock:/var/run/docker.sock:ro
+Network=eggs.network
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

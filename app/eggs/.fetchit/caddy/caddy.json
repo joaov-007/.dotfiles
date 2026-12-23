@@ -11,6 +11,7 @@
 {"host_ip": "0.0.0.0", "container_port": 80, "host_port": 80, "range": 0, "protocol": "tcp"},
 {"host_ip": "0.0.0.0", "container_port": 443, "host_port": 443, "range": 0, "protocol": "tcp"},
 {"host_ip": "0.0.0.0", "container_port": 9000, "host_port": 9000, "range": 0, "protocol": "tcp"},
-{"host_ip": "0.0.0.0", "container_port": 9001, "host_port": 9001, "range": 0, "protocol": "tcp"}
+{"host_ip": "0.0.0.0", "container_port": 9001, "host_port": 9001, "range": 0, "protocol": "tcp"},
+{"host_ip": "0.0.0.0", "container_port": 9002, "host_port": 9002, "range": 0, "protocol": "tcp"}
 ]
 }
