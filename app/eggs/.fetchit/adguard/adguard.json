@@ -1,0 +1,15 @@
+{
+"Image":"docker.io/adguard/adguardhome:latest",
+"Name": "adguard",
+"Env": {"TZ": "America/Sao_Paulo"},
+"Mounts": [],
+"Volumes": [
+{"name": "adguard-work", "dest": "/opt/adguardhome/work", "create": true},
+{"name": "adguard-conf", "dest": "/opt/adguardhome/conf", "create": true}
+],
+"Networks": ["eggs"],
+"Ports": [
+{"host_ip": "100.111.238.122", "container_port": 53, "host_port": 53, "range": 0, "protocol": "tcp"},
+{"host_ip": "100.111.238.122", "container_port": 53, "host_port": 53, "range": 0, "protocol": "udp"}
+]
+}
