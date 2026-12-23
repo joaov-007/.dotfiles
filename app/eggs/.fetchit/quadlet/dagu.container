@@ -1,16 +1,23 @@
 [Unit]
 Description=Dagu workflow orchestrator
+Documentation=https://github.com/joaov-007/.dotfiles/tree/dev/app/eggs/.fetchit
 
 [Container]
-Image=ghcr.io/dagucloud/dagu:sha256-b9149bbc26412ae975e1d7f133ca73a8bc9dce74715a41871cd9488bf2ddb7e3
+Image=ghcr.io/dagucloud/dagu@sha256:94a45df967889b67f20e6b5c53920f3bcb40b1279acff670ff462bf31b2cebea
 ContainerName=dagu
+Label=stack=eggs
+Label=component=dagu
+Label=managed-by=fetchit
+Label=org.opencontainers.image.title=Dagu
+Label="org.opencontainers.image.description=Workflow orchestrator"
+Label=org.opencontainers.image.source=https://github.com/joaov-007/.dotfiles
 PublishPort=127.0.0.1:8080:8080
 Environment=DAGU_COORDINATOR_HOST=0.0.0.0
 Environment=DAGU_COORDINATOR_ADVERTISE=dagu
 Environment=CONTAINER_HOST=unix:///run/podman/podman.sock
 Volume=%t/podman/podman.sock:/run/podman/podman.sock
 Volume=dagu-data.volume:/var/lib/dagu
-Label=caddy=:80 { handle_path /dagu/* { reverse_proxy dagu:8080 } }
+Network=eggs.network
 
 [Service]
 Restart=always

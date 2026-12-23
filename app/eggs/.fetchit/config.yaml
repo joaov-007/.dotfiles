@@ -1,36 +1,42 @@
 targetConfigs:
-- url: https://github.com/joaov-007/.dotfiles
-  branch: dev
-  raw:
-  - name: caddy
-    targetPath: app/eggs/.fetchit/caddy
-    schedule: "*/1 * * * *"
-    pullImage: true
-  - name: gotify
-    targetPath: app/eggs/.fetchit/gotify
-    schedule: "*/1 * * * *"
-    pullImage: true
-  - name: dagu
-    targetPath: app/eggs/.fetchit/dagu
-    schedule: "*/1 * * * *"
-    pullImage: true
-  - name: flame
-    targetPath: app/eggs/.fetchit/flame
-    schedule: "*/1 * * * *"
-    pullImage: true
-
-# --- Quadlet bundle with caddy labels (opt-in) ---------------------------
-# Requires Podman 5.7+ on the host; the Pi runs 5.4.2, so this stays off.
-# Do NOT enable while the raw entries above manage the same containers.
+# --- Raw containers (previous method; keep for rollback) -----------------
+# Do NOT enable while the quadlet bundle below manages the same containers.
 # - url: https://github.com/joaov-007/.dotfiles
 #   branch: dev
-#   quadlet:
-#   - name: eggs
+#   raw:
+#   - name: caddy
+#     targetPath: app/eggs/.fetchit/caddy
 #     schedule: "*/1 * * * *"
-#     targetPath: app/eggs/.fetchit/quadlet
-#     root: false
-#     hostHome: /home/app
-#     hostConfigHome: /home/app/.config
-#     hostRuntimeDir: /run/user/1000
-#     start: true
-#     restart: true
+#     pullImage: true
+#   - name: gotify
+#     targetPath: app/eggs/.fetchit/gotify
+#     schedule: "*/1 * * * *"
+#     pullImage: true
+#   - name: dagu
+#     targetPath: app/eggs/.fetchit/dagu
+#     schedule: "*/1 * * * *"
+#     pullImage: true
+#   - name: flame
+#     targetPath: app/eggs/.fetchit/flame
+#     schedule: "*/1 * * * *"
+#     pullImage: true
+
+# --- Quadlet bundle ------------------------------------------------------
+# FetchIt's quadlet helper refuses Podman outside 5.7 <= v < 6, so this needs
+# Podman 5.7+ on the host (the Pi currently runs 5.4.2 and will fail the check).
+# The bundle itself is validated by the host generator before anything is
+# changed. `restart: true` implies `start: true` and restarts workloads when
+# the bundle changes; each container unit also carries Restart=always, so
+# systemd restarts it on failure but not after an explicit stop.
+- url: https://github.com/joaov-007/.dotfiles
+  branch: dev
+  quadlet:
+  - name: eggs
+    schedule: "*/1 * * * *"
+    targetPath: app/eggs/.fetchit/quadlet
+    root: false
+    hostHome: /home/app
+    hostConfigHome: /home/app/.config
+    hostRuntimeDir: /run/user/1000
+    start: true
+    restart: true

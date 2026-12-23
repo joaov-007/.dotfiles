@@ -1,12 +1,19 @@
 [Unit]
 Description=Gotify notification server
+Documentation=https://github.com/joaov-007/.dotfiles/tree/dev/app/eggs/.fetchit
 
 [Container]
 Image=ghcr.io/gotify/server:master
 ContainerName=gotify
+Label=stack=eggs
+Label=component=gotify
+Label=managed-by=fetchit
+Label=org.opencontainers.image.title=Gotify
+Label="org.opencontainers.image.description=Push notification server"
+Label=org.opencontainers.image.source=https://github.com/joaov-007/.dotfiles
 PublishPort=127.0.0.1:8081:80
+Network=eggs.network
 Volume=gotify-data.volume:/app/data
-Label=caddy=:80 { handle_path /gotify/* { reverse_proxy gotify:80 } }
 
 [Service]
 Restart=always

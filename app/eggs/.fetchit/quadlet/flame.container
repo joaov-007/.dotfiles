@@ -1,15 +1,20 @@
 [Unit]
 Description=Flame dashboard
+Documentation=https://github.com/joaov-007/.dotfiles/tree/dev/app/eggs/.fetchit
 
 [Container]
-Image=docker.io/pawelmalak/flame:multiarch
+Image=docker.io/pawelmalak/flame@sha256:1f167a21793a8ae19310b180721a8aa0bacfb2a50ba3fe4aca3a6299104f3b18
 ContainerName=flame
+Label=stack=eggs
+Label=component=flame
+Label=managed-by=fetchit
+Label=org.opencontainers.image.title=Flame
+Label="org.opencontainers.image.description=Start page dashboard"
+Label=org.opencontainers.image.source=https://github.com/joaov-007/.dotfiles
 PublishPort=127.0.0.1:5005:5005
-Environment=PASSWORD_FILE=/run/flame_password
-Volume=%h/.fetchit/flame/password:/run/flame_password:ro
+Volume=%t/podman/podman.sock:/var/run/docker.sock
 Volume=flame-data.volume:/app/data
-Label=caddy=:80 { handle_path /flame/* { reverse_proxy flame:5005 } }
-Label=caddy_1=:80 { handle { reverse_proxy flame:5005 } }
+Network=eggs.network
 
 [Service]
 Restart=always
