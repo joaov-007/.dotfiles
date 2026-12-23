@@ -6,6 +6,9 @@ targetConfigs:
 # Não habilite raw e quadlet ao mesmo tempo para os mesmos containers.
 - url: https://github.com/joaov-007/.dotfiles
   branch: dev
+  # Reverte para a revisão anterior se a aplicação falhar (Raw/Kube/Quadlet).
+  # Exige imagem do fetchit com suporte ao recurso (Unreleased na doc).
+  rollback: true
   raw:
   - name: caddy
     targetPath: app/eggs/.fetchit/caddy
