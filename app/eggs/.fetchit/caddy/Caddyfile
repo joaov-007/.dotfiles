@@ -2,30 +2,30 @@
 # Reachable only over the VPN (tailscale0 is the only allowed interface in ufw).
 # Containers share the Podman network "eggs", so Caddy reaches them by name.
 #
-# Local DNS: AdGuard Home answers *.dev.bacon.sh with the Pi's tailnet IP
+# Local DNS: AdGuard Home answers *.bacon.sh with the Pi's tailnet IP
 # (100.111.238.122), so every service below is reachable as
-# <service>.dev.bacon.sh. The wildcard rewrite is set once in the AdGuard UI.
+# <service>.bacon.sh. The wildcard rewrite is set once in the AdGuard UI.
 #
 # Plain caddy on purpose: the FetchIt Raw method cannot attach container
 # labels, so caddy-docker-proxy has nothing to route automatically.
 
-http://flame.dev.bacon.sh {
+http://flame.bacon.sh {
 	reverse_proxy flame:5005
 }
 
-http://dagu.dev.bacon.sh {
+http://dagu.bacon.sh {
 	reverse_proxy dagu:8080
 }
 
-http://gotify.dev.bacon.sh {
+http://gotify.bacon.sh {
 	reverse_proxy gotify:80
 }
 
-http://dozzle.dev.bacon.sh {
+http://dozzle.bacon.sh {
 	reverse_proxy dozzle:8080
 }
 
-http://adguard.dev.bacon.sh {
+http://adguard.bacon.sh {
 	reverse_proxy adguard:3000
 }
 
