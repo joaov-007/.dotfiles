@@ -1,0 +1,26 @@
+[Unit]
+Description=AdGuard Home DNS server
+Documentation=https://github.com/joaov-007/.dotfiles/tree/dev/app/eggs/.fetchit
+
+[Container]
+Image=docker.io/adguard/adguardhome:latest
+ContainerName=adguard
+Label=stack=eggs
+Label=component=adguard
+Label=managed-by=fetchit
+Label="org.opencontainers.image.title=AdGuard Home"
+Label="org.opencontainers.image.description=Local DNS and ad blocker"
+Label=org.opencontainers.image.source=https://github.com/joaov-007/.dotfiles
+# DNS on the tailnet address only, so the local resolver stub on 127.0.0.53 keeps working.
+PublishPort=100.111.238.122:53:53/tcp
+PublishPort=100.111.238.122:53:53/udp
+# Admin UI (3000) is reached through Caddy on :9003, no port published.
+Network=eggs.network
+Volume=adguard-work.volume:/opt/adguardhome/work
+Volume=adguard-conf.volume:/opt/adguardhome/conf
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
