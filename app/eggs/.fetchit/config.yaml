@@ -1,46 +1,45 @@
 targetConfigs:
-# --- Raw containers (previous method; keep for rollback) -----------------
-# Do NOT enable while the quadlet bundle below manages the same containers.
-# - url: https://github.com/joaov-007/.dotfiles
-#   branch: dev
-#   raw:
-#   - name: caddy
-#     targetPath: app/eggs/.fetchit/caddy
-#     schedule: "*/1 * * * *"
-#     pullImage: true
-#   - name: gotify
-#     targetPath: app/eggs/.fetchit/gotify
-#     schedule: "*/1 * * * *"
-#     pullImage: true
-#   - name: dagu
-#     targetPath: app/eggs/.fetchit/dagu
-#     schedule: "*/1 * * * *"
-#     pullImage: true
-#   - name: flame
-#     targetPath: app/eggs/.fetchit/flame
-#     schedule: "*/1 * * * *"
-#     pullImage: true
-#   - name: dozzle
-#     targetPath: app/eggs/.fetchit/dozzle
-#     schedule: "*/1 * * * *"
-#     pullImage: true
-
-# --- Quadlet bundle ------------------------------------------------------
-# FetchIt's quadlet helper refuses Podman outside 5.7 <= v < 6, so this needs
-# Podman 5.7+ on the host (the Pi currently runs 5.4.2 and will fail the check).
-# The bundle itself is validated by the host generator before anything is
-# changed. `restart: true` implies `start: true` and restarts workloads when
-# the bundle changes; each container unit also carries Restart=always, so
-# systemd restarts it on failure but not after an explicit stop.
+# --- Raw containers ------------------------------------------------------
+# Método ativo no eggs enquanto o Podman for < 5.7: o helper quadlet recusa
+# essa faixa. As definições quadlet continuam no repositório (e no bloco
+# abaixo, comentado) para quando o Podman for atualizado.
+# Não habilite raw e quadlet ao mesmo tempo para os mesmos containers.
 - url: https://github.com/joaov-007/.dotfiles
   branch: dev
-  quadlet:
-  - name: eggs
+  raw:
+  - name: caddy
+    targetPath: app/eggs/.fetchit/caddy
     schedule: "*/1 * * * *"
-    targetPath: app/eggs/.fetchit/quadlet
-    root: false
-    hostHome: /home/app
-    hostConfigHome: /home/app/.config
-    hostRuntimeDir: /run/user/1000
-    start: true
-    restart: true
+    pullImage: true
+  - name: gotify
+    targetPath: app/eggs/.fetchit/gotify
+    schedule: "*/1 * * * *"
+    pullImage: true
+  - name: dagu
+    targetPath: app/eggs/.fetchit/dagu
+    schedule: "*/1 * * * *"
+    pullImage: true
+  - name: flame
+    targetPath: app/eggs/.fetchit/flame
+    schedule: "*/1 * * * *"
+    pullImage: true
+  - name: dozzle
+    targetPath: app/eggs/.fetchit/dozzle
+    schedule: "*/1 * * * *"
+    pullImage: true
+
+# --- Quadlet bundle ------------------------------------------------------
+# Mantido pronto para Podman 5.7 <= v < 6 (o eggs roda 5.4.2 e falha o gate).
+# Comente o bloco raw acima antes de reativar este.
+# - url: https://github.com/joaov-007/.dotfiles
+#   branch: dev
+#   quadlet:
+#   - name: eggs
+#     schedule: "*/1 * * * *"
+#     targetPath: app/eggs/.fetchit/quadlet
+#     root: false
+#     hostHome: /home/app
+#     hostConfigHome: /home/app/.config
+#     hostRuntimeDir: /run/user/1000
+#     start: true
+#     restart: true
