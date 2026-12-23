@@ -1,0 +1,15 @@
+{
+"Image":"docker.io/library/traefik@sha256:f8fd1a477779237aff792056354dabf02f55178bb26a7aef79c8a9dfd7a4d491",
+"Name": "traefik",
+"Env": {},
+"Mounts": [
+{"destination": "/var/run/docker.sock", "type": "bind", "source": "/run/user/1000/podman/podman.sock", "options": ["ro"]},
+{"destination": "/etc/traefik/traefik.yml", "type": "bind", "source": "/home/app/.fetchit/traefik/traefik.yml", "options": ["ro"]}
+],
+"Volumes": [],
+"Networks": ["eggs"],
+"Ports": [
+{"host_ip": "0.0.0.0", "container_port": 80, "host_port": 8080, "range": 0, "protocol": "tcp"},
+{"host_ip": "0.0.0.0", "container_port": 8080, "host_port": 8081, "range": 0, "protocol": "tcp"}
+]
+}

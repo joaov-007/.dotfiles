@@ -15,6 +15,10 @@ targetConfigs:
     targetPath: app/eggs/.fetchit/adguard
     schedule: "*/1 * * * *"
     pullImage: true
+  - name: traefik
+    targetPath: app/eggs/.fetchit/traefik
+    schedule: "*/1 * * * *"
+    pullImage: true
   - name: gotify
     targetPath: app/eggs/.fetchit/gotify
     schedule: "*/1 * * * *"

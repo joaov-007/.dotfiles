@@ -1,0 +1,23 @@
+# Traefik em modo teste: porta 8080 (web) e 8081 (dashboard),
+# enquanto o Caddy continua na 80/443.
+entryPoints:
+  web:
+    address: ":80"
+  traefik:
+    address: ":8080"
+
+providers:
+  docker:
+    endpoint: "unix:///var/run/docker.sock"
+    # Sem labels no metodo Raw: expoe todos os containers da rede eggs
+    # e gera o Host a partir do nome, ex.: flame.bacon.sh
+    exposedByDefault: true
+    network: eggs
+    defaultRule: "Host(`{{ normalize .Name }}.bacon.sh`)"
+
+api:
+  dashboard: true
+  insecure: true
+
+log:
+  level: INFO
