@@ -1,10 +1,12 @@
 [Unit]
-Description=Caddy reverse proxy (static routes)
+Description=Caddy reverse proxy (static routes + container labels)
 Documentation=https://github.com/joaov-007/.dotfiles/tree/dev/app/eggs/.fetchit
 
 [Container]
-Image=docker.io/library/caddy@sha256:9ee998103a2bc0d4392bbe9738b4069da1562d6920b3cd8088cfd098a8270120
+Image=docker.io/lucaslorentz/caddy-docker-proxy@sha256:a5d1fe669555145fe192447cfdda5911392c1be3e60cd337aefc573db176ba22
 ContainerName=caddy
+Environment=CADDY_DOCKER_MODE=docker
+Environment=CADDY_INGRESS_NETWORKS=eggs
 Label=stack=eggs
 Label=component=caddy
 Label=managed-by=fetchit
@@ -16,8 +18,10 @@ PublishPort=0.0.0.0:443:443
 PublishPort=0.0.0.0:9000:9000
 PublishPort=0.0.0.0:9001:9001
 PublishPort=0.0.0.0:9002:9002
+PublishPort=0.0.0.0:9003:9003
 Network=eggs.network
 Volume=./Caddyfile:/etc/caddy/Caddyfile:ro
+Volume=%t/podman/podman.sock:/var/run/docker.sock
 Volume=caddy-data.volume:/data
 Volume=caddy-config.volume:/config
 

@@ -2,6 +2,12 @@
 # Reachable only over the VPN (tailscale0 is the only allowed interface in ufw).
 # Containers share the Podman network "eggs", so Caddy reaches them by name.
 # Each app is served at the root of its own port to avoid subpath breakage.
+# caddy-docker-proxy also turns container labels (caddy=...) into routes;
+# static routes stay here as the fallback for the known services.
+{
+	docker
+}
+
 :80 {
 	reverse_proxy flame:5005
 }
@@ -16,4 +22,8 @@
 
 :9002 {
 	reverse_proxy dozzle:8080
+}
+
+:9003 {
+	reverse_proxy adguard:3000
 }
