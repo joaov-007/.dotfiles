@@ -1,15 +1,22 @@
 {
 "Image":"docker.io/library/traefik@sha256:f8fd1a477779237aff792056354dabf02f55178bb26a7aef79c8a9dfd7a4d491",
 "Name": "traefik",
-"Env": {},
+"Env": {
+"CF_DNS_API_TOKEN_FILE": "/run/secrets/cf_dns_api_token",
+"TRAEFIK_CERTIFICATESRESOLVERS_LETSENCRYPT_ACME_EMAIL": "admin@bacon.sh"
+},
 "Mounts": [
 {"destination": "/var/run/docker.sock", "type": "bind", "source": "/run/user/1000/podman/podman.sock", "options": ["ro"]},
-{"destination": "/etc/traefik/traefik.yml", "type": "bind", "source": "/home/app/.fetchit/traefik/traefik.yml", "options": ["ro"]}
+{"destination": "/etc/traefik/traefik.yml", "type": "bind", "source": "/home/app/.fetchit/traefik/traefik.yml", "options": ["ro"]},
+{"destination": "/etc/traefik/dynamic.yml", "type": "bind", "source": "/home/app/.fetchit/traefik/dynamic.yml", "options": ["ro"]},
+{"destination": "/run/secrets/cf_dns_api_token", "type": "bind", "source": "/home/app/.config/traefik/cf_dns_api_token", "options": ["ro"]},
+{"destination": "/data/acme.json", "type": "bind", "source": "/home/app/.config/traefik/acme.json", "options": ["rw"]}
 ],
 "Volumes": [],
 "Networks": ["eggs"],
 "Ports": [
-{"host_ip": "0.0.0.0", "container_port": 80, "host_port": 8080, "range": 0, "protocol": "tcp"},
-{"host_ip": "0.0.0.0", "container_port": 8080, "host_port": 8081, "range": 0, "protocol": "tcp"}
+{"host_ip": "0.0.0.0", "container_port": 80, "host_port": 80, "range": 0, "protocol": "tcp"},
+{"host_ip": "0.0.0.0", "container_port": 443, "host_port": 443, "range": 0, "protocol": "tcp"},
+{"host_ip": "127.0.0.1", "container_port": 8080, "host_port": 8081, "range": 0, "protocol": "tcp"}
 ]
 }

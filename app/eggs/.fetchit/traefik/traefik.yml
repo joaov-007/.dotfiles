@@ -1,19 +1,52 @@
-# Traefik em modo teste: porta 8080 (web) e 8081 (dashboard),
-# enquanto o Caddy continua na 80/443.
+# Traefik e a porta de entrada do stack eggs (80/443), gerenciado pelo FetchIt.
+# Descobre containers da rede "eggs" via socket Podman sem precisar de labels:
+# cada container ganha <nome>.bacon.sh com certificado Let's Encrypt válido,
+# obtido por DNS-01 na Cloudflare (sem abrir portas ao público).
 entryPoints:
   web:
     address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+  websecure:
+    address: ":443"
+    http:
+      tls:
+        certResolver: letsencrypt
+        # Um único certificado wildcard cobre todos os <app>.bacon.sh.
+        # DNS-01 só precisa do TXT, não de porta 80 pública.
+        domains:
+          - main: "*.bacon.sh"
   traefik:
     address: ":8080"
+
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      # Sobrescrito pela env TRAEFIK_CERTIFICATESRESOLVERS_LETSENCRYPT_ACME_EMAIL
+      # definida em traefik.json (troque para o seu e-mail real).
+      email: "admin@bacon.sh"
+      storage: "/data/acme.json"
+      dnsChallenge:
+        provider: cloudflare
+        propagation:
+          delayBeforeChecks: 10
 
 providers:
   docker:
     endpoint: "unix:///var/run/docker.sock"
-    # Sem labels no metodo Raw: expoe todos os containers da rede eggs
+    # Sem labels no método Raw: expõe todos os containers da rede eggs
     # e gera o Host a partir do nome, ex.: flame.bacon.sh
     exposedByDefault: true
     network: eggs
+    watch: true
     defaultRule: "Host(`{{ normalize .Name }}.bacon.sh`)"
+  file:
+    filename: "/etc/traefik/dynamic.yml"
+    watch: true
 
 api:
   dashboard: true

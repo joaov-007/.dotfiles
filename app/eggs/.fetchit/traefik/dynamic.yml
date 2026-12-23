@@ -1,0 +1,17 @@
+# Rotas estáticas que o provider Docker não consegue inferir sem labels.
+# AdGuard publica apenas 53/tcp+udp, então a UI (:3000) precisa de rota explícita.
+http:
+  routers:
+    adguard-ui:
+      rule: "Host(`adguard.bacon.sh`)"
+      entryPoints:
+        - websecure
+      # Prioridade maior que a rota gerada automaticamente para adguard:53.
+      priority: 100
+      service: adguard-ui
+      tls: {}
+  services:
+    adguard-ui:
+      loadBalancer:
+        servers:
+          - url: "http://adguard:3000"

@@ -10,10 +10,12 @@ targetConfigs:
   # Exige imagem do fetchit com suporte ao recurso (Unreleased na doc).
   rollback: true
   raw:
-  - name: caddy
-    targetPath: app/eggs/.fetchit/caddy
-    schedule: "*/1 * * * *"
-    pullImage: true
+  # Caddy foi substituído pelo Traefik em 80/443 (DNS-01 + wildcard).
+  # Reative este alvo e desative o traefik para voltar ao proxy estático HTTP.
+  # - name: caddy
+  #   targetPath: app/eggs/.fetchit/caddy
+  #   schedule: "*/1 * * * *"
+  #   pullImage: true
   - name: adguard
     targetPath: app/eggs/.fetchit/adguard
     schedule: "*/1 * * * *"
