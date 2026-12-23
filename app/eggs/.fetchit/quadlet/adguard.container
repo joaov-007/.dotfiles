@@ -3,7 +3,7 @@ Description=AdGuard Home DNS server
 Documentation=https://github.com/joaov-007/.dotfiles/tree/dev/app/eggs/.fetchit
 
 [Container]
-Image=docker.io/adguard/adguardhome:latest
+Image=docker.io/adguard/adguardhome@sha256:af874f8c9736619e0912dc8c0fce20d79957d947fae36348e5db42e3b262bda3
 ContainerName=adguard
 Label=stack=eggs
 Label=component=adguard

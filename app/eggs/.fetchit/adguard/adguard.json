@@ -1,5 +1,5 @@
 {
-"Image":"docker.io/adguard/adguardhome:latest",
+"Image":"docker.io/adguard/adguardhome@sha256:af874f8c9736619e0912dc8c0fce20d79957d947fae36348e5db42e3b262bda3",
 "Name": "adguard",
 "Env": {"TZ": "America/Sao_Paulo"},
 "Mounts": [],

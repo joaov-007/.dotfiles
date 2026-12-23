@@ -3,7 +3,7 @@ Description=Dagu workflow orchestrator
 Documentation=https://github.com/joaov-007/.dotfiles/tree/dev/app/eggs/.fetchit
 
 [Container]
-Image=ghcr.io/dagucloud/dagu@sha256:94a45df967889b67f20e6b5c53920f3bcb40b1279acff670ff462bf31b2cebea
+Image=ghcr.io/dagucloud/dagu@sha256:16e80ba44506f700b8580306f3db2a164a929a020f6d1d00c0dd7ff19f1da277
 ContainerName=dagu
 Label=stack=eggs
 Label=component=dagu

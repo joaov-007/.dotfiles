@@ -1,5 +1,5 @@
 {
-"Image":"docker.io/amir20/dozzle@sha256:e61a347d510c528b9b6eabcea385489fcc3cb06290a9102d146a4e2697d41215",
+"Image":"docker.io/amir20/dozzle@sha256:9f9e75ed926f5df64818e7340f15bc3d38306a18393e572b9de5ba46f2705e1e",
 "Name": "dozzle",
 "Env": {"DOZZLE_NO_ANALYTICS": "true"},
 "Mounts": [
