@@ -1,0 +1,137 @@
+---
+- name: Verificar arquitetura
+  ansible.builtin.debug:
+    msg: >-
+      Aviso: arquitetura {{ ansible_facts.architecture }} detectada.
+      O playbook foi pensado para Raspberry Pi (aarch64/armv7l), mas continua.
+  when: ansible_facts.architecture not in ['aarch64', 'armv7l', 'armv6l']
+
+- name: Atualizar cache do apt
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Instalar pacotes de segurança
+  ansible.builtin.apt:
+    name: "{{ pi_common_packages }}"
+    state: present
+
+- name: Remover pacotes indesejados
+  ansible.builtin.apt:
+    name: "{{ pi_purge_packages }}"
+    state: absent
+    purge: true
+    autoremove: true
+  when: pi_purge_packages | length > 0
+
+# ---------------------------------------------------------------------------
+# sysctl
+# ---------------------------------------------------------------------------
+- name: Aplicar sysctl de hardening
+  ansible.builtin.template:
+    src: 99-hardening.conf.j2
+    dest: /etc/sysctl.d/99-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recarregar sysctl
+  when: pi_sysctl_settings | length > 0
+
+# ---------------------------------------------------------------------------
+# Core dumps e limites
+# ---------------------------------------------------------------------------
+- name: Desabilitar core dumps
+  ansible.builtin.copy:
+    dest: /etc/security/limits.d/99-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      * hard core 0
+      * soft core 0
+
+# ---------------------------------------------------------------------------
+# Política de senhas
+# ---------------------------------------------------------------------------
+- name: Ajustar login.defs
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: '^\s*{{ item.key }}\s'
+    line: "{{ item.key }}\t{{ item.value }}"
+  loop:
+    - { key: PASS_MAX_DAYS, value: "365" }
+    - { key: PASS_MIN_DAYS, value: "1" }
+    - { key: PASS_WARN_AGE, value: "14" }
+    - { key: UMASK, value: "027" }
+    - { key: ENCRYPT_METHOD, value: "SHA512" }
+
+- name: Reforçar pwquality
+  ansible.builtin.blockinfile:
+    path: /etc/security/pwquality.conf
+    marker: "# {mark} HARDENING"
+    block: |
+      minlen = 12
+      dcredit = -1
+      ucredit = -1
+      lcredit = -1
+      ocredit = -1
+      maxrepeat = 3
+      difok = 3
+
+# ---------------------------------------------------------------------------
+# needrestart sem prompt interativo
+# ---------------------------------------------------------------------------
+- name: Needrestart em modo não interativo
+  ansible.builtin.copy:
+    dest: /etc/needrestart/conf.d/99-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Modo lista: não reinicia nem pergunta durante automação.
+      $nrconf{restart} = 'l';
+      1;
+
+# ---------------------------------------------------------------------------
+# /tmp
+# ---------------------------------------------------------------------------
+- name: Criar diretório do drop-in do tmp.mount
+  ansible.builtin.file:
+    path: /etc/systemd/system/tmp.mount.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Criar drop-in do tmp.mount
+  ansible.builtin.template:
+    src: tmp.mount.j2
+    dest: /etc/systemd/system/tmp.mount.d/99-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Recarregar systemd
+    - Remontar /tmp
+
+# ---------------------------------------------------------------------------
+# Serviços opcionais
+# ---------------------------------------------------------------------------
+- name: Coletar serviços
+  ansible.builtin.service_facts:
+
+- name: Desligar serviços escolhidos
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+    masked: true
+  loop: "{{ pi_disable_services }}"
+  when: (item ~ '.service') in ansible_facts.services
+
+- name: Garantir NTP ativo (timestamps de log/auditoria)
+  ansible.builtin.systemd:
+    name: systemd-timesyncd
+    state: started
+    enabled: true
+  when: "'systemd-timesyncd.service' in ansible_facts.services"

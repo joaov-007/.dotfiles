@@ -1,0 +1,15 @@
+---
+galaxy_info:
+  role_name: system_update
+  author: joaov-007
+  description: Refreshes the package index, upgrades what is installed, sweeps the leftovers, and reboots only when asked.
+  license: MIT
+  min_ansible_version: "2.10"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - updates
+    - maintenance
+dependencies: []

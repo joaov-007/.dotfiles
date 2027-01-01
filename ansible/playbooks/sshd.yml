@@ -1,0 +1,7 @@
+---
+- name: Install and harden OpenSSH
+  hosts: raspberrypi
+  become: true
+  gather_facts: true
+  roles:
+    - role: sshd

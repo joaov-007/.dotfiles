@@ -1,0 +1,39 @@
+---
+- name: Install fail2ban
+  ansible.builtin.apt:
+    name: fail2ban
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts.os_family == "Debian"
+
+- name: Ensure ufw is installed when bans use it
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+  when:
+    - ansible_facts.os_family == "Debian"
+    - fail2ban_banaction == 'ufw'
+
+- name: Ensure the jail.d directory exists
+  ansible.builtin.file:
+    path: "{{ fail2ban_jail_file | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure the sshd jail
+  ansible.builtin.template:
+    src: sshd.local.j2
+    dest: "{{ fail2ban_jail_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart fail2ban
+
+- name: Ensure fail2ban is enabled and running
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true

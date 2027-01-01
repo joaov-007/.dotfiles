@@ -1,0 +1,18 @@
+---
+- name: SSH
+  ansible.builtin.import_tasks: ssh.yml
+  tags: [ssh]
+  when: rb_ssh_enabled | bool
+
+- name: Sistema
+  ansible.builtin.import_tasks: system.yml
+  tags: [system]
+  when: rb_system_enabled | bool
+
+- name: Firewall
+  ansible.builtin.import_tasks: firewall.yml
+  tags: [firewall]
+
+- name: Fail2ban
+  ansible.builtin.import_tasks: fail2ban.yml
+  tags: [fail2ban]

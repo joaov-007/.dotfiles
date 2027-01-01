@@ -1,0 +1,7 @@
+---
+- name: Configure fail2ban
+  hosts: raspberrypi
+  become: true
+  gather_facts: true
+  roles:
+    - role: fail2ban

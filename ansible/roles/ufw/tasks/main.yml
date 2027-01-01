@@ -1,0 +1,155 @@
+---
+- name: Install ufw
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts.os_family == "Debian"
+
+- name: Validate firewall parameters
+  ansible.builtin.assert:
+    that:
+      - ufw_ssh_port | int >= 1
+      - ufw_ssh_port | int <= 65535
+      - ufw_default_incoming in ['allow', 'deny', 'reject']
+      - ufw_default_outgoing in ['allow', 'deny', 'reject']
+      - ufw_default_routed in ['allow', 'deny', 'reject']
+      - ufw_logging in ['on', 'off', 'low', 'medium', 'high', 'full']
+    fail_msg: >-
+      Parâmetro inválido do firewall: porta={{ ufw_ssh_port }},
+      entrada={{ ufw_default_incoming }}, saída={{ ufw_default_outgoing }},
+      roteado={{ ufw_default_routed }}, log={{ ufw_logging }}.
+
+# ---------------------------------------------------------------------------
+# Assinatura das regras desejadas (para saber quando redefinir)
+# ---------------------------------------------------------------------------
+- name: Compute the desired firewall signature
+  ansible.builtin.set_fact:
+    ufw_desired_signature: >-
+      {{ {
+           'incoming': ufw_default_incoming,
+           'outgoing': ufw_default_outgoing,
+           'routed': ufw_default_routed,
+           'ssh_port': ufw_ssh_port | int,
+           'ssh_rate_limit': ufw_ssh_rate_limit | bool,
+           'tailscale': (ufw_tailscale_interface if ufw_allow_tailscale | bool else ''),
+           'allowed_ports': ufw_allowed_ports | sort,
+           'extra_rules': ufw_extra_rules,
+         } | to_json | hash('sha256') }}
+
+- name: Check the last applied rules marker
+  ansible.builtin.stat:
+    path: "{{ ufw_state_file }}"
+  register: ufw_state_file_stat
+
+- name: Read the last applied rules marker
+  ansible.builtin.slurp:
+    src: "{{ ufw_state_file }}"
+  register: ufw_state_file_raw
+  when: ufw_state_file_stat.stat.exists
+
+- name: Decide whether the firewall must be reset
+  ansible.builtin.set_fact:
+    ufw_last_signature: >-
+      {{ (ufw_state_file_raw.content | b64decode | trim)
+         if ufw_state_file_stat.stat.exists else '' }}
+    ufw_should_reset: >-
+      {{ (ufw_reset | bool) or
+         (ufw_reset_on_change | bool
+          and ufw_state_file_stat.stat.exists
+          and (ufw_state_file_raw.content | b64decode | trim) != ufw_desired_signature) }}
+
+- name: Refuse to reset the firewall without a safe SSH rule
+  ansible.builtin.assert:
+    that:
+      - ufw_enable | bool
+      - ufw_ssh_port | int >= 1
+      - ufw_ssh_port | int <= 65535
+    fail_msg: >-
+      Não vou redefinir o firewall com ufw_enable=false ou porta SSH inválida
+      ({{ ufw_ssh_port }}): você poderia ficar sem acesso.
+  when: ufw_should_reset | bool
+
+- name: Reset all firewall rules (explicit request)
+  community.general.ufw:
+    state: reset
+  when: ufw_should_reset | bool
+
+# ---------------------------------------------------------------------------
+# Regras: SSH primeiro, sempre antes das políticas padrão.
+# ---------------------------------------------------------------------------
+- name: Allow SSH port
+  community.general.ufw:
+    rule: "{{ 'limit' if ufw_ssh_rate_limit | bool else 'allow' }}"
+    port: "{{ ufw_ssh_port }}"
+    proto: tcp
+    comment: SSH gerenciado pelo Ansible
+
+- name: Allow any port on the tailscale interface
+  community.general.ufw:
+    rule: allow
+    interface: "{{ ufw_tailscale_interface }}"
+    direction: in
+  when: ufw_allow_tailscale | bool
+
+- name: Allow extra ports
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+  loop: "{{ ufw_allowed_ports }}"
+
+- name: Allow extra rules
+  community.general.ufw:
+    rule: "{{ item.rule | default('allow') }}"
+    port: "{{ item.port | default(omit) }}"
+    proto: "{{ item.proto | default(omit) }}"
+    from_ip: "{{ item['from'] | default(omit) }}"
+    comment: "{{ item.comment | default(omit) }}"
+  loop: "{{ ufw_extra_rules }}"
+  loop_control:
+    label: "{{ item.rule | default('allow') }} {{ item.port | default('') }}"
+
+# ---------------------------------------------------------------------------
+# Políticas padrão por último.
+# ---------------------------------------------------------------------------
+- name: Set default incoming policy  # noqa: args[module]
+  community.general.ufw:
+    direction: incoming
+    policy: "{{ ufw_default_incoming }}"
+
+- name: Set default outgoing policy  # noqa: args[module]
+  community.general.ufw:
+    direction: outgoing
+    policy: "{{ ufw_default_outgoing }}"
+
+- name: Set default routed policy  # noqa: args[module]
+  community.general.ufw:
+    direction: routed
+    policy: "{{ ufw_default_routed }}"
+
+- name: Set ufw logging
+  community.general.ufw:
+    logging: "{{ ufw_logging }}"
+
+- name: Configure ufw log rotation
+  ansible.builtin.template:
+    src: ufw-logrotate.j2
+    dest: /etc/logrotate.d/ufw
+    owner: root
+    group: root
+    mode: "0644"
+  when: ufw_logrotate_enabled | bool
+
+- name: Enable ufw
+  community.general.ufw:
+    state: enabled
+  when: ufw_enable | bool
+
+- name: Remember the applied rule signature
+  ansible.builtin.copy:
+    content: "{{ ufw_desired_signature }}\n"
+    dest: "{{ ufw_state_file }}"
+    owner: root
+    group: root
+    mode: "0600"

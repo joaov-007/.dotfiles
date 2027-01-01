@@ -1,0 +1,150 @@
+---
+- name: Install OpenSSH server
+  ansible.builtin.apt:
+    name:
+      - openssh-server
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts.os_family == "Debian"
+
+- name: Install PAM google authenticator
+  ansible.builtin.apt:
+    name:
+      - libpam-google-authenticator
+    state: present
+  when:
+    - ansible_facts.os_family == "Debian"
+    - sshd_manage_pam_google_authenticator | bool
+    - sshd_pam_google_authenticator_state == 'present'
+
+- name: Ensure sshd config drop-in directory exists
+  ansible.builtin.file:
+    path: "{{ sshd_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Discover the admin user home
+  ansible.builtin.command: "getent passwd {{ sshd_admin_user }}"
+  register: sshd_admin_passwd
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Compute the admin user home
+  ansible.builtin.set_fact:
+    sshd_admin_home: >-
+      {{ (sshd_admin_passwd.stdout.split(':')[5]) if sshd_admin_passwd.rc == 0 else '' }}
+
+- name: Validate the SSH choices
+  ansible.builtin.assert:
+    that:
+      - sshd_kbd_interactive_authentication in ['yes', 'no']
+      - sshd_password_authentication in ['yes', 'no']
+      - sshd_permit_root_login in ['yes', 'no', 'prohibit-password', 'forced-commands-only']
+      - sshd_pam_google_authenticator_state in ['present', 'absent']
+    fail_msg: >-
+      Valores inválidos: kbd={{ sshd_kbd_interactive_authentication }},
+      senha={{ sshd_password_authentication }},
+      root={{ sshd_permit_root_login }}.
+
+- name: Do not lock out a root-only connection
+  ansible.builtin.assert:
+    that:
+      - not (ansible_user == 'root' and sshd_permit_root_login == 'no')
+    fail_msg: >-
+      Você está conectando como root e quer proibir root no SSH: isso
+      derrubaria seu acesso. Crie um usuário normal com sudo primeiro,
+      ou rode com -e sshd_permit_root_login=prohibit-password.
+    quiet: true
+
+- name: Keep the Ansible user in AllowUsers
+  ansible.builtin.assert:
+    that:
+      - ansible_user in sshd_allow_users
+    fail_msg: >-
+      sshd_allow_users={{ sshd_allow_users | join(', ') }} não inclui
+      "{{ ansible_user }}", o usuário desta conexão. Isso bloquearia o acesso.
+    quiet: true
+  when: sshd_allow_users | length > 0
+
+- name: Check for an existing authorized_keys
+  ansible.builtin.stat:
+    path: "{{ sshd_admin_home }}/.ssh/authorized_keys"
+  register: sshd_keys_stat
+  when:
+    - sshd_password_authentication == 'no'
+    - sshd_authorized_keys | length == 0
+
+- name: Require a key before disabling password authentication
+  ansible.builtin.assert:
+    that:
+      - sshd_authorized_keys | length > 0 or sshd_keys_stat.stat.exists
+    fail_msg: >-
+      PasswordAuthentication=no sem chave instalada em
+      {{ sshd_admin_home }}/.ssh/authorized_keys derrubaria seu acesso.
+      Instale uma chave antes (ou preencha sshd_authorized_keys).
+    quiet: true
+  when: sshd_password_authentication == 'no'
+
+- name: Install public keys
+  ansible.posix.authorized_key:
+    user: "{{ sshd_admin_user }}"
+    key: "{{ item }}"
+    state: present
+  loop: "{{ sshd_authorized_keys }}"
+  when: sshd_authorized_keys | length > 0
+
+- name: Deploy sshd hardening config
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: "{{ sshd_hardening_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "/usr/sbin/sshd -t -f %s"
+  notify: Restart sshd
+
+- name: Ensure ssh service is enabled and running
+  ansible.builtin.service:
+    name: ssh
+    state: started
+    enabled: true
+  when: ansible_facts.os_family == "Debian"
+
+- name: Configure PAM google authenticator
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/sshd
+    line: "auth required pam_google_authenticator.so"
+    insertafter: "@include common-auth"
+    state: "{{ sshd_pam_google_authenticator_state }}"
+  notify: Restart sshd
+  when: sshd_manage_pam_google_authenticator | bool
+
+- name: Read the effective sshd configuration
+  ansible.builtin.command: sshd -T
+  register: sshd_effective
+  changed_when: false
+  failed_when: false
+  when:
+    - sshd_verify_effective | bool
+    - not ansible_check_mode
+
+- name: Verify KbdInteractiveAuthentication is effective
+  ansible.builtin.assert:
+    that:
+      - sshd_effective.rc == 0
+      - ("kbdinteractiveauthentication " ~ sshd_kbd_interactive_authentication) in sshd_effective.stdout
+    fail_msg: >-
+      sshd não está com KbdInteractiveAuthentication =
+      {{ sshd_kbd_interactive_authentication }}.
+      Veja: {{ (sshd_effective.stdout_lines | default([])
+                  | select('match', '(?i)^(kbdinteractive|challengeresponse|usepam)') | list) }}
+    success_msg: >-
+      Confirmado: KbdInteractiveAuthentication = {{ sshd_kbd_interactive_authentication }}.
+    quiet: true
+  when:
+    - sshd_verify_effective | bool
+    - not ansible_check_mode

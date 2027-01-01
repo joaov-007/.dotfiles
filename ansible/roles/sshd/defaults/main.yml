@@ -1,0 +1,44 @@
+---
+sshd_port: 9999
+sshd_permit_root_login: "no"
+sshd_password_authentication: "no"
+sshd_pubkey_authentication: "yes"
+sshd_permit_empty_passwords: "no"
+
+# Autenticação interativa (PAM). O nome antigo é mantido por compatibilidade.
+sshd_challenge_response_authentication: "yes"
+sshd_kbd_interactive_authentication: "{{ sshd_challenge_response_authentication }}"
+# A linha ChallengeResponseAuthentication é um alias antigo; por padrão não
+# é mais emitida (KbdInteractiveAuthentication é o nome moderno).
+sshd_emit_challenge_response: false
+
+sshd_use_pam: "yes"
+sshd_x11_forwarding: "no"
+sshd_max_auth_tries: 3
+sshd_max_sessions: 4
+sshd_login_grace_time: 30
+sshd_client_alive_interval: 300
+sshd_client_alive_count_max: 2
+sshd_log_level: VERBOSE
+sshd_allow_users: []
+
+# Forwarding desligado por padrão (ligue se precisar de túneis).
+sshd_allow_tcp_forwarding: false
+sshd_allow_agent_forwarding: false
+
+# Vazio remove a linha. O padrão do host eggs mantém 2FA:
+# publickey + código do google-authenticator via PAM.
+sshd_authentication_methods: "publickey,keyboard-interactive"
+sshd_manage_pam_google_authenticator: true
+# present exige o OTP; absent remove a linha do PAM (o pacote não é instalado).
+sshd_pam_google_authenticator_state: present
+
+# Usuário que recebe as chaves públicas e tem o home consultado.
+sshd_admin_user: "{{ ansible_user }}"
+sshd_authorized_keys: []
+
+sshd_config_dir: /etc/ssh/sshd_config.d
+sshd_hardening_file: "{{ sshd_config_dir }}/99-hardening.conf"
+
+# Confere o sshd -T depois de aplicar (não roda em --check).
+sshd_verify_effective: true

@@ -1,0 +1,6 @@
+---
+# Upgrade mode: dist | full | safe | yes
+system_update_upgrade: dist
+system_update_autoremove: true
+system_update_autoclean: true
+system_update_reboot: false

@@ -1,0 +1,8 @@
+# Managed by Ansible
+unqualified-search-registries = [{% for r in podman_registries_search %}"{{ r }}"{% if not loop.last %}, {% endif %}{% endfor %}]
+
+{% for registry in podman_registries %}
+[[registry]]
+location = "{{ registry }}"
+
+{% endfor %}

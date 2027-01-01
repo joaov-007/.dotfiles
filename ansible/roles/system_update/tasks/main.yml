@@ -1,0 +1,38 @@
+---
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts.os_family == "Debian"
+
+- name: Upgrade packages
+  ansible.builtin.apt:
+    upgrade: "{{ system_update_upgrade }}"
+  when: ansible_facts.os_family == "Debian"
+
+- name: Autoremove unused packages
+  ansible.builtin.apt:
+    autoremove: true
+  when:
+    - ansible_facts.os_family == "Debian"
+    - system_update_autoremove
+
+- name: Autoclean apt cache
+  ansible.builtin.apt:
+    autoclean: true
+  when:
+    - ansible_facts.os_family == "Debian"
+    - system_update_autoclean
+
+- name: Check if reboot is required
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: system_update_reboot_required
+  when: ansible_facts.os_family == "Debian"
+
+- name: Reboot if required
+  ansible.builtin.reboot:
+    reboot_timeout: 600
+  when:
+    - system_update_reboot
+    - system_update_reboot_required.stat.exists | default(false)

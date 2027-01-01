@@ -1,0 +1,162 @@
+---
+- name: Garantir diretório de estado
+  ansible.builtin.file:
+    path: /var/lib/pi-hardening
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: AppArmor habilitado no kernel?
+  ansible.builtin.stat:
+    path: /sys/module/apparmor/parameters/enabled
+  register: apparmor_module
+  when: pi_apparmor_enabled | bool
+
+- name: Avisar se o kernel não tem AppArmor
+  ansible.builtin.debug:
+    msg: >-
+      O kernel deste Raspberry Pi não expõe AppArmor
+      (/sys/module/apparmor/parameters/enabled não existe).
+      Nada foi alterado. Atualize o kernel do Raspberry Pi OS ou use um
+      kernel com CONFIG_SECURITY_APPARMOR=y.
+  when:
+    - pi_apparmor_enabled | bool
+    - not apparmor_module.stat.exists
+
+- name: Bloco AppArmor
+  when:
+    - pi_apparmor_enabled | bool
+    - apparmor_module.stat.exists
+  block:
+    - name: Garantir pacotes do AppArmor
+      ansible.builtin.apt:
+        name:
+          - apparmor
+          - apparmor-utils
+        state: present
+
+    - name: Verificar estado do AppArmor no boot
+      ansible.builtin.command: aa-enabled
+      register: aa_enabled
+      changed_when: false
+      failed_when: false
+
+    - name: Limpar marcador de reboot quando AppArmor já está ativo
+      ansible.builtin.file:
+        path: /var/lib/pi-hardening/reboot-required
+        state: absent
+      when: aa_enabled.rc == 0
+
+    - name: Localizar cmdline.txt (Bookworm+ usa /boot/firmware)
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /boot/firmware/cmdline.txt
+        - /boot/cmdline.txt
+      register: cmdline_stat
+
+    - name: Definir arquivo cmdline
+      ansible.builtin.set_fact:
+        pi_cmdline_file: >-
+          {{ (cmdline_stat.results
+              | selectattr('stat.exists')
+              | map(attribute='item') | list | first) | default('') }}
+
+    - name: Avisar se cmdline.txt não foi encontrado
+      ansible.builtin.debug:
+        msg: >-
+          cmdline.txt não encontrado em /boot/firmware nem em /boot.
+          Não consigo habilitar o AppArmor no boot deste sistema.
+      when: pi_cmdline_file | length == 0
+
+    - name: Ler cmdline atual
+      ansible.builtin.slurp:
+        src: "{{ pi_cmdline_file }}"
+      register: cmdline_raw
+      when: pi_cmdline_file | length > 0
+
+    - name: Analisar tokens do cmdline
+      ansible.builtin.set_fact:
+        pi_cmdline_content: "{{ (cmdline_raw.content | b64decode) | trim }}"
+        pi_cmdline_lsm: >-
+          {{ ((cmdline_raw.content | b64decode).split()
+              | select('match', '^lsm=')
+              | list | first | default(''))[4:] }}
+      when: pi_cmdline_file | length > 0
+
+    - name: Falhar se lsm= existir sem apparmor (edição manual necessária)
+      ansible.builtin.fail:
+        msg: >-
+          O cmdline.txt já tem "lsm={{ pi_cmdline_lsm }}" sem apparmor.
+          A ordem dos LSMs importa e eu não vou arriscar o boot do seu Pi.
+          Edite à mão: {{ pi_cmdline_file }}, inclua apparmor na lista
+          (ex.: lsm={{ pi_cmdline_lsm }},apparmor) e rode de novo.
+      when:
+        - pi_cmdline_file | length > 0
+        - pi_cmdline_lsm | length > 0
+        - "'apparmor' not in pi_cmdline_lsm"
+
+    # /boot/firmware é vfat: sem permissões Unix e sem suporte a ":" no nome.
+    # O backup automático do copy cria "arquivo.PID.data@hora~" e falha no vfat,
+    # então guardamos a cópia em /var/lib/pi-hardening (ext4) com nome seguro.
+    - name: Fazer backup do cmdline antes de alterar
+      ansible.builtin.copy:
+        src: "{{ pi_cmdline_file }}"
+        dest: "/var/lib/pi-hardening/cmdline.txt.{{ ansible_facts.date_time.iso8601_basic_short }}.bak"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0644"
+      when:
+        - pi_cmdline_file | length > 0
+        - aa_enabled.rc != 0
+        - pi_cmdline_lsm | length == 0
+
+    # /boot/firmware é vfat: não tem permissões Unix, por isso não definimos mode.
+    - name: Adicionar AppArmor ao cmdline  # noqa: risky-file-permissions
+      ansible.builtin.copy:
+        content: "{{ pi_cmdline_content }} lsm=apparmor apparmor=1 security=apparmor\n"
+        dest: "{{ pi_cmdline_file }}"
+        backup: false
+      register: apparmor_cmdline
+      when:
+        - pi_cmdline_file | length > 0
+        - aa_enabled.rc != 0
+        - pi_cmdline_lsm | length == 0
+
+    # Precisa rodar antes dos post_tasks (que checam o marcador), por isso não é handler.
+    - name: Marcar reboot pendente  # noqa: no-handler
+      ansible.builtin.file:
+        path: /var/lib/pi-hardening/reboot-required
+        state: touch
+        owner: root
+        group: root
+        mode: "0644"
+      when: apparmor_cmdline is changed
+
+    - name: Habilitar e iniciar apparmor.service
+      ansible.builtin.systemd:
+        name: apparmor
+        enabled: true
+        state: started
+      when: aa_enabled.rc == 0
+
+    - name: Avisar que AppArmor só sobe após reboot
+      ansible.builtin.debug:
+        msg: >-
+          AppArmor está desabilitado no boot. cmdline.txt foi ajustado;
+          reinicie o Pi e rode o playbook de novo.
+      when: aa_enabled.rc != 0
+
+    - name: Ver perfis carregados
+      ansible.builtin.command: aa-status
+      register: aa_status
+      changed_when: false
+      failed_when: false
+
+    - name: Colocar perfis selecionados em enforce
+      ansible.builtin.command: "aa-enforce {{ item }}"
+      loop: "{{ pi_apparmor_enforce_profiles }}"
+      when: item not in aa_status.stdout
+      changed_when: true

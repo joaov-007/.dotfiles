@@ -1,0 +1,16 @@
+---
+galaxy_info:
+  role_name: hostname
+  author: joaov-007
+  description: Gives a machine its name and makes /etc/hosts agree, so the box knows who it is.
+  license: MIT
+  min_ansible_version: "2.10"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - hostname
+    - identity
+    - system
+dependencies: []

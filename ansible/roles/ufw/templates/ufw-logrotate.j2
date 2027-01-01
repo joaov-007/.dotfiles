@@ -1,0 +1,15 @@
+/var/log/ufw.log {
+    {{ ufw_logrotate_frequency }}
+    rotate {{ ufw_logrotate_rotate }}
+{% if ufw_logrotate_compress | bool %}
+    compress
+    delaycompress
+{% endif %}
+    missingok
+    notifempty
+    create 0640 root adm
+    sharedscripts
+    postrotate
+        /usr/bin/systemctl kill -s HUP rsyslog.service 2>/dev/null || true
+    endscript
+}

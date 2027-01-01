@@ -1,0 +1,181 @@
+---
+argument_specs:
+  main:
+    short_description: Perfil de hardening para Raspberry Pi OS.
+    description:
+      - Valida todos os parâmetros do perfil antes de alterar o sistema.
+      - As variáveis públicas ficam em group_vars/all/hardening.yml.
+    options:
+      # ------------------------------------------------------------------
+      # Base do sistema
+      # ------------------------------------------------------------------
+      pi_common_packages:
+        type: list
+        elements: str
+        description: Pacotes de segurança instalados sempre.
+      pi_purge_packages:
+        type: list
+        elements: str
+        description: Pacotes removidos com purge quando a lista não está vazia.
+      pi_disable_services:
+        type: list
+        elements: str
+        description: Serviços parados, desabilitados e mascarados.
+      pi_tmp_noexec:
+        type: bool
+        description: Monta /tmp com noexec além de nosuid,nodev.
+      pi_sysctl_settings:
+        type: dict
+        description: Sysctls escritos em /etc/sysctl.d/99-hardening.conf.
+
+      # ------------------------------------------------------------------
+      # SSH
+      # ------------------------------------------------------------------
+      pi_ssh_port:
+        type: int
+        description: Porta TCP do sshd (1-65535).
+      pi_ssh_password_auth:
+        type: bool
+        description: Permite autenticação por senha.
+      pi_ssh_kbd_interactive_auth:
+        type: bool
+        description: Permite keyboard-interactive/PAM (2FA, smartcard).
+      pi_ssh_permit_root_login:
+        type: str
+        choices: ['yes', 'no', 'prohibit-password', 'forced-commands-only']
+        description: Valor de PermitRootLogin.
+      pi_ssh_allow_users:
+        type: list
+        elements: str
+        description: Lista de AllowUsers; vazia libera qualquer usuário.
+      pi_ssh_authorized_keys:
+        type: list
+        elements: str
+        description: Chaves públicas instaladas para o usuário admin.
+      pi_ssh_admin_user:
+        type: str
+        description: Usuário que recebe as chaves públicas.
+      pi_ssh_config_dir:
+        type: path
+        description: Diretório de drop-ins do sshd_config.
+      pi_ssh_hardening_file:
+        type: path
+        description: Arquivo drop-in com o hardening do SSH.
+      pi_ssh_allow_tcp_forwarding:
+        type: bool
+        description: Permite encaminhamento de portas TCP.
+      pi_ssh_allow_agent_forwarding:
+        type: bool
+        description: Permite encaminhamento do agente SSH.
+
+      # ------------------------------------------------------------------
+      # Firewall
+      # ------------------------------------------------------------------
+      pi_firewall_enabled:
+        type: bool
+        description: Ativa o bloco do firewall.
+      pi_firewall_ssh_rate_limit:
+        type: bool
+        description: Usa regra "limit" em vez de "allow" para o SSH.
+      pi_firewall_allow_tailscale:
+        type: bool
+        description: Libera toda a entrada na interface do Tailscale.
+      pi_firewall_reset:
+        type: bool
+        description: Zera todas as regras do ufw a cada execução antes de reaplicar.
+      pi_firewall_reset_on_change:
+        type: bool
+        description: Zera as regras só quando a assinatura desejada muda.
+      pi_firewall_extra_rules:
+        type: list
+        elements: dict
+        description: Regras extras aplicadas antes da política padrão.
+        options:
+          rule:
+            type: str
+            choices: [allow, deny, limit, reject]
+            description: Ação da regra do ufw.
+          port:
+            type: str
+            description: Porta (ou faixa) da regra.
+          proto:
+            type: str
+            choices: [tcp, udp, any]
+            description: Protocolo da regra.
+          from:
+            type: str
+            description: IP ou rede de origem.
+          comment:
+            type: str
+            description: Comentário visível em ufw status.
+
+      # ------------------------------------------------------------------
+      # fail2ban
+      # ------------------------------------------------------------------
+      pi_fail2ban_enabled:
+        type: bool
+        description: Ativa o bloco do fail2ban.
+      pi_fail2ban_banaction:
+        type: str
+        description: Banaction usada pelo fail2ban.
+      pi_fail2ban_bantime:
+        type: str
+        description: "Tempo de banimento (ex.: 1h, 30m, 3600)."
+      pi_fail2ban_findtime:
+        type: str
+        description: "Janela de contagem de tentativas (ex.: 10m)."
+      pi_fail2ban_maxretry:
+        type: int
+        description: Tentativas falhas antes do banimento.
+      pi_fail2ban_ignoreip:
+        type: list
+        elements: str
+        description: IPs e redes que nunca são banidos.
+
+      # ------------------------------------------------------------------
+      # auditd
+      # ------------------------------------------------------------------
+      pi_auditd_enabled:
+        type: bool
+        description: Ativa o bloco do auditd.
+      pi_auditd_max_log_file:
+        type: int
+        description: Tamanho máximo de cada log do auditd, em MB.
+
+      # ------------------------------------------------------------------
+      # AppArmor
+      # ------------------------------------------------------------------
+      pi_apparmor_enabled:
+        type: bool
+        description: Ativa o bloco do AppArmor.
+      pi_apparmor_enforce_profiles:
+        type: list
+        elements: str
+        description: Perfis colocados em modo enforce.
+      pi_reboot_allowed:
+        type: bool
+        description: Permite o playbook reiniciar o Pi quando necessário.
+
+      # ------------------------------------------------------------------
+      # Atualizações automáticas
+      # ------------------------------------------------------------------
+      pi_unattended_upgrades_enabled:
+        type: bool
+        description: Ativa o bloco de atualizações automáticas.
+      pi_unattended_upgrades_reboot:
+        type: bool
+        description: Permite reboot automático depois de atualizar.
+      pi_unattended_upgrades_origins:
+        type: list
+        elements: str
+        description: Origens que recebem atualização automática.
+
+      # ------------------------------------------------------------------
+      # AIDE
+      # ------------------------------------------------------------------
+      pi_aide_init:
+        type: bool
+        description: Inicializa a base do AIDE (demora no Raspberry Pi).
+      pi_audit_arch:
+        type: str
+        description: Arquitetura usada nas regras do auditd (aarch64 vira arch=b64).

@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  role_name: ufw
+  author: joaov-007
+  description: >-
+    Puts up a firewall with a closed front door, a known SSH window,
+    and an optional open door for anything arriving over tailscale0.
+  license: MIT
+  min_ansible_version: "2.10"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - firewall
+    - ufw
+    - security
+    - tailscale
+dependencies: []

@@ -1,0 +1,105 @@
+---
+# Conferência do estado real depois do playbook.
+#   ansible-playbook playbooks/hardening_verify.yml
+#   ansible-playbook playbooks/hardening_verify.yml -e pi_verify_lynis=true
+- name: Verificar hardening do Raspberry Pi
+  hosts: raspberrypi
+  become: true
+  gather_facts: true
+  vars:
+    pi_verify_lynis: false
+
+  tasks:
+    - name: AppArmor
+      ansible.builtin.shell: |
+        set -o pipefail
+        echo "aa-enabled: $(aa-enabled 2>&1)"
+        aa-status 2>&1 | head -n 15
+      register: v_apparmor
+      changed_when: false
+      failed_when: false
+
+    - name: Firewall
+      ansible.builtin.command: ufw status verbose
+      register: v_ufw
+      changed_when: false
+      failed_when: false
+
+    - name: SSH efetivo
+      ansible.builtin.shell: |
+        set -o pipefail
+        sshd -T | grep -Ei \
+          '^(port|permitrootlogin|passwordauthentication|kbdinteractiveauthentication|challengeresponseauthentication|usepam|pubkeyauthentication|x11forwarding|maxauthtries)'
+      register: v_ssh
+      changed_when: false
+      failed_when: false
+
+    - name: Conferir KbdInteractiveAuthentication/ChallengeResponse contra a variável
+      ansible.builtin.assert:
+        that:
+          - >-
+            'kbdinteractiveauthentication ' ~
+            ('yes' if pi_ssh_kbd_interactive_auth | bool else 'no')
+            in v_ssh.stdout
+        fail_msg: >-
+          Esperado KbdInteractiveAuthentication =
+          {{ 'yes' if pi_ssh_kbd_interactive_auth | bool else 'no' }},
+          mas o sshd mostra:
+          {{ (v_ssh.stdout_lines | default([])
+              | select('match', '(?i)^(kbdinteractive|challengeresponse)') | list) }}
+        success_msg: >-
+          KbdInteractiveAuthentication =
+          {{ 'yes' if pi_ssh_kbd_interactive_auth | bool else 'no' }}
+          (ChallengeResponseAuthentication é alias do mesmo ajuste).
+        quiet: true
+
+    - name: Status do fail2ban
+      ansible.builtin.command: fail2ban-client status sshd
+      register: v_f2b
+      changed_when: false
+      failed_when: false
+
+    - name: Sysctl principais
+      ansible.builtin.shell: |
+        for k in kernel.kptr_restrict kernel.dmesg_restrict kernel.yama.ptrace_scope \
+                 net.ipv4.tcp_syncookies fs.protected_symlinks kernel.randomize_va_space; do
+          echo "$k = $(sysctl -n $k 2>/dev/null)"
+        done
+      register: v_sysctl
+      changed_when: false
+
+    - name: Atualizações automáticas
+      ansible.builtin.shell: |
+        set -o pipefail
+        apt-config dump | grep -Ei \
+          'APT::Periodic::(Unattended-Upgrade|Update-Package-Lists)|Unattended-Upgrade::Origins-Pattern' || true
+      register: v_updates
+      changed_when: false
+
+    - name: Auditoria
+      ansible.builtin.command: auditctl -l
+      register: v_audit
+      changed_when: false
+      failed_when: false
+
+    - name: Lynis (opcional, demora ~1 min)
+      ansible.builtin.command: lynis audit system --quick --no-colors
+      register: v_lynis
+      changed_when: false
+      failed_when: false
+      when: pi_verify_lynis | bool
+
+    - name: Resumo
+      ansible.builtin.debug:
+        msg:
+          AppArmor: "{{ v_apparmor.stdout_lines | default([]) }}"
+          Firewall: "{{ v_ufw.stdout_lines | default([]) }}"
+          SSH: "{{ v_ssh.stdout_lines | default([]) }}"
+          fail2ban: "{{ v_f2b.stdout_lines | default([]) }}"
+          sysctl: "{{ v_sysctl.stdout_lines | default([]) }}"
+          updates: "{{ v_updates.stdout_lines | default([]) }}"
+          auditd_regras: "{{ (v_audit.stdout_lines | default([]))[:8] }}"
+          lynis_hardening_index: >-
+            {{ (((v_lynis | default({})).stdout | default(''))
+                | regex_findall('Hardening index : (\d+)') | first)
+                | default('não rodado', true) }}

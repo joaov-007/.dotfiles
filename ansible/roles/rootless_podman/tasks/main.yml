@@ -1,0 +1,64 @@
+---
+- name: Ensure subuid entry exists
+  ansible.builtin.lineinfile:
+    path: /etc/subuid
+    line: "{{ podman_user_name }}:{{ podman_uid_start }}-{{ podman_uid_end }}"
+    regexp: "{{ podman_user_name }}:"
+    state: present
+  become: true
+
+- name: Ensure subgid entry exists
+  ansible.builtin.lineinfile:
+    path: /etc/subgid
+    line: "{{ podman_user_name }}:{{ podman_gid_start }}-{{ podman_gid_end }}"
+    regexp: "{{ podman_user_name }}:"
+    state: present
+  become: true
+
+- name: Check linger state
+  ansible.builtin.command:
+    cmd: loginctl show-user {{ podman_user_name }} --property=Linger
+  become: true
+  register: podman_linger
+  changed_when: false
+  failed_when: false
+
+- name: Enable linger for podman user
+  ansible.builtin.command:
+    cmd: loginctl enable-linger {{ podman_user_name }}
+  become: true
+  when: "'Linger=yes' not in podman_linger.stdout"
+
+- name: Ensure systemd delegate drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/user@.service.d
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: Configure systemd user@.service.d delegate.conf
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/user@.service.d/delegate.conf
+    content: |
+      [Service]
+      Delegate=yes
+      Controllers=cpu cpuset memory io pids
+    mode: "0644"
+  become: true
+
+- name: Enable and start podman.socket
+  ansible.builtin.systemd:
+    name: podman.socket
+    enabled: true
+    state: started
+
+# 53 (not 80) so rootless Podman can publish DNS on :53 (AdGuard Home).
+- name: Configure unprivileged port start sysctl
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_unprivileged_port_start
+    value: "53"
+    sysctl_file: /etc/sysctl.d/99-unprivileged-ports.conf
+    sysctl_set: true
+    state: present
+    reload: true
+  become: true

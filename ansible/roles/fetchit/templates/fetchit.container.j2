@@ -1,0 +1,20 @@
+[Unit]
+Description=FetchIt GitOps engine
+Documentation=https://github.com/joaov-007/.dotfiles/tree/dev/ansible/roles/fetchit
+
+[Container]
+Image={{ fetchit_image }}
+ContainerName={{ fetchit_container_name }}
+Label=stack=eggs
+Label=component=fetchit
+Label=managed-by=ansible
+Volume={{ fetchit_volume_name }}:/opt
+Volume=%h/.fetchit:/opt/mount
+Volume=%t/podman/podman.sock:/run/podman/podman.sock
+SecurityLabelDisable=true
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

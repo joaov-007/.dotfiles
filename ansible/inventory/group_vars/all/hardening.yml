@@ -1,0 +1,151 @@
+---
+# ============================================================================
+#  Ajustes do hardening do Raspberry Pi
+#  Tudo aqui é sobrescrevível por host ou por linha de comando (-e).
+# ============================================================================
+
+# ---------------------------------------------------------------------------
+# Geral
+# ---------------------------------------------------------------------------
+# Pacotes extras que você quer remover (ex.: coisas grandes e sem uso).
+# Confira a lista com: apt list --installed | less
+pi_purge_packages: []
+# pi_purge_packages:
+#   - wolfram-engine
+#   - sonic-pi
+#   - libreoffice
+
+# Serviços que você quer desligar. Vazio = nada é desligado.
+# Eles são mascarados (masked). Para reverter: systemctl unmask <nome> && systemctl enable --now <nome>
+# CUIDADO: desligar "wlan0"/wifi pode cortar sua rede. Tenha acesso físico.
+pi_disable_services: []
+# pi_disable_services:
+#   - bluetooth
+#   - avahi-daemon
+#   - cups
+#   - cups-browsed
+
+# Montar /tmp com nosuid,nodev,noexec (noexec quebra alguns instaladores/pip;
+# descomente a linha abaixo se precisar instalar algo que execute de /tmp).
+pi_tmp_noexec: true
+
+# Outros sysctls. Edite com cuidado.
+pi_sysctl_settings:
+  kernel.kptr_restrict: 2
+  kernel.dmesg_restrict: 1
+  kernel.yama.ptrace_scope: 1
+  kernel.unprivileged_bpf_disabled: 1
+  kernel.kexec_load_disabled: 1
+  kernel.sysrq: 0
+  kernel.randomize_va_space: 2
+  kernel.core_pattern: "|/bin/false"
+  net.core.bpf_jit_harden: 2
+  fs.protected_hardlinks: 1
+  fs.protected_symlinks: 1
+  fs.protected_fifos: 2
+  fs.protected_regular: 2
+  fs.suid_dumpable: 0
+  net.ipv4.conf.all.rp_filter: 1
+  net.ipv4.conf.default.rp_filter: 1
+  net.ipv4.conf.all.accept_redirects: 0
+  net.ipv4.conf.default.accept_redirects: 0
+  net.ipv4.conf.all.secure_redirects: 0
+  net.ipv4.conf.default.secure_redirects: 0
+  net.ipv4.conf.all.send_redirects: 0
+  net.ipv4.conf.default.send_redirects: 0
+  net.ipv4.conf.all.accept_source_route: 0
+  net.ipv4.conf.default.accept_source_route: 0
+  net.ipv4.conf.all.log_martians: 1
+  net.ipv4.icmp_echo_ignore_broadcasts: 1
+  net.ipv4.icmp_ignore_bogus_error_responses: 1
+  net.ipv4.tcp_syncookies: 1
+  net.ipv4.tcp_rfc1337: 1
+  net.ipv6.conf.all.accept_redirects: 0
+  net.ipv6.conf.default.accept_redirects: 0
+  net.ipv6.conf.all.accept_source_route: 0
+  # NÃO desative ip_forward nem accept_ra aqui: docker/VPN/IPv6 param de funcionar.
+
+# ---------------------------------------------------------------------------
+# AppArmor
+# ---------------------------------------------------------------------------
+pi_apparmor_enabled: true
+# Perfis extras (lista de perfis que devem ficar em modo enforce).
+# Deixe vazio e olhe "sudo aa-status" antes de forçar algo.
+pi_apparmor_enforce_profiles: []
+# pi_apparmor_enforce_profiles:
+#   - usr.sbin.cupsd
+#   - usr.bin.man
+
+# Se o kernel do Pi não tiver AppArmor, nada é feito e aparece um aviso.
+# Se for preciso alterar o cmdline.txt, só reinicia com esta opção true.
+pi_reboot_allowed: false
+
+# ---------------------------------------------------------------------------
+# SSH
+# ---------------------------------------------------------------------------
+pi_ssh_port: 22
+# Só mude para false DEPOIS de instalar sua chave. O playbook verifica antes.
+pi_ssh_password_auth: true
+# Desafio interativo (keyboard-interactive/PAM). Deixe false para desligar;
+# independente de pi_ssh_password_auth.
+pi_ssh_kbd_interactive_auth: false
+pi_ssh_permit_root_login: "no"
+# Lista de usuários que podem logar (vazio = qualquer usuário válido).
+pi_ssh_allow_users: []
+# pi_ssh_allow_users:
+#   - pi
+# Chaves públicas a instalar (opcional; cole o conteúdo "ssh-ed25519 AAAA...").
+pi_ssh_authorized_keys: []
+
+# ---------------------------------------------------------------------------
+# Firewall (ufw)
+# ---------------------------------------------------------------------------
+pi_firewall_enabled: true
+# Regras extras: cada item é uma regra do ufw.
+pi_firewall_extra_rules: []
+# pi_firewall_extra_rules:
+#   - { rule: allow, port: "80", proto: tcp }
+#   - { rule: allow, port: "443", proto: tcp }
+#   - { rule: allow, port: "51820", proto: udp }
+# Liberar tudo na interface do Tailscale (o host eggs usa isso).
+pi_firewall_allow_tailscale: false
+# Redefinir as regras. reset=false é o padrão seguro.
+# pi_firewall_reset=true zera TODAS as regras a cada execução e reaplica.
+# pi_firewall_reset_on_change=true zera só quando a assinatura das regras muda.
+pi_firewall_reset: false
+pi_firewall_reset_on_change: false
+
+# ---------------------------------------------------------------------------
+# fail2ban
+# ---------------------------------------------------------------------------
+pi_fail2ban_enabled: true
+pi_fail2ban_banaction: "{{ 'ufw' if pi_firewall_enabled | bool else 'nftables-multiport' }}"
+pi_fail2ban_bantime: 1h
+pi_fail2ban_findtime: 10m
+pi_fail2ban_maxretry: 5
+pi_fail2ban_ignoreip:
+  - 127.0.0.1/8
+  - ::1
+
+# ---------------------------------------------------------------------------
+# auditd
+# ---------------------------------------------------------------------------
+pi_auditd_enabled: true
+pi_auditd_max_log_file: 8
+
+# ---------------------------------------------------------------------------
+# Atualizações automáticas
+# ---------------------------------------------------------------------------
+pi_unattended_upgrades_enabled: true
+pi_unattended_upgrades_reboot: false
+# Origens que recebem updates automáticos (além de security do Debian).
+pi_unattended_upgrades_origins:
+  - "origin=Raspberry Pi Foundation,label=Raspberry Pi OS"
+  - "origin=Debian,codename=${distro_codename},label=Debian-Security"
+
+# ---------------------------------------------------------------------------
+# AIDE (integridade de arquivos)
+# ---------------------------------------------------------------------------
+# A inicialização da base do AIDE demora bastante no Pi. Rode à mão quando quiser:
+#   sudo aideinit && sudo mv /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+pi_aide_init: false

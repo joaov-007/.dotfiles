@@ -1,0 +1,51 @@
+---
+- name: Remover sysctl de hardening
+  ansible.builtin.file:
+    path: "{{ rb_sysctl_file }}"
+    state: absent
+  notify: Recarregar sysctl
+
+- name: Remover limites de hardening
+  ansible.builtin.file:
+    path: "{{ rb_limits_file }}"
+    state: absent
+
+- name: Remover configuração do needrestart
+  ansible.builtin.file:
+    path: "{{ rb_needrestart_file }}"
+    state: absent
+
+- name: Remover bloco de pwquality
+  ansible.builtin.blockinfile:
+    path: "{{ rb_pwquality_file }}"
+    marker: "# {mark} {{ rb_pwquality_marker }}"
+    state: absent
+
+- name: Remover drop-in do /tmp
+  ansible.builtin.file:
+    path: "{{ rb_tmp_dropin }}"
+    state: absent
+  notify:
+    - Recarregar systemd
+    - Remontar /tmp
+
+- name: Remontar /tmp sem noexec  # noqa: command-instead-of-module
+  ansible.builtin.command: mount -o remount,nosuid,nodev /tmp
+  changed_when: true
+  failed_when: false
+  when: rb_tmp_remount | bool
+
+- name: Coletar serviços
+  ansible.builtin.service_facts:
+  when: rb_reenable_services | bool
+
+- name: Reabilitar serviços desligados pelo hardening
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+    masked: false
+  loop: "{{ pi_disable_services | default([]) }}"
+  when:
+    - rb_reenable_services | bool
+    - (item ~ '.service') in ansible_facts.services

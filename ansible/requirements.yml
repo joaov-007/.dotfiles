@@ -1,0 +1,5 @@
+---
+# Coleções usadas pelo playbook e pelos testes.
+collections:
+  - name: ansible.posix
+  - name: community.general

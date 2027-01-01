@@ -1,0 +1,44 @@
+---
+- name: Confirm Tailscale removal
+  ansible.builtin.assert:
+    that:
+      - tailscale_remove_confirm | bool
+    fail_msg: >-
+      Refusing to remove Tailscale without confirmation. This drops tailnet
+      access; if your SSH/Ansible host is the Tailscale IP (100.x.y.z), you will
+      lose access. Re-run with -e tailscale_remove_confirm=true when you have
+      another route (LAN IP/console) and have updated ansible/inventory/hosts.yml.
+
+- name: Stop and disable tailscaled
+  ansible.builtin.systemd:
+    name: tailscaled
+    state: stopped
+    enabled: false
+  failed_when: false
+
+- name: Tailscale logout (best effort)
+  ansible.builtin.command: tailscale logout
+  register: tailscale_logout
+  changed_when: tailscale_logout.rc == 0
+  failed_when: false
+
+- name: Remove Tailscale package (Debian)
+  ansible.builtin.apt:
+    name: tailscale
+    state: absent
+    purge: true
+  when:
+    - tailscale_remove_package | bool
+    - ansible_facts.os_family == "Debian"
+
+- name: Remove Tailscale state directory
+  ansible.builtin.file:
+    path: /var/lib/tailscale
+    state: absent
+  when: tailscale_remove_state | bool
+
+- name: Remove Tailscale config directory
+  ansible.builtin.file:
+    path: /etc/tailscale
+    state: absent
+  when: tailscale_remove_state | bool

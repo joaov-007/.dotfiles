@@ -1,0 +1,4 @@
+---
+lynis_profiles:
+  - "basic"
+  - "standard"

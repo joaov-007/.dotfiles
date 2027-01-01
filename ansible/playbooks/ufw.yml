@@ -1,0 +1,7 @@
+---
+- name: Configure ufw firewall
+  hosts: raspberrypi
+  become: true
+  gather_facts: true
+  roles:
+    - role: ufw

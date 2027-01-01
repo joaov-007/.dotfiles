@@ -1,0 +1,118 @@
+---
+# Contrato da role rollback: toda variável pública tem spec, toda spec aponta
+# para uma variável real, caminhos são absolutos e guardas rejeitam lixo.
+- name: Contrato da role rollback
+  hosts: test
+  gather_facts: false
+  vars:
+    rb_spec_types: ['str', 'bool', 'int', 'float', 'list', 'dict', 'path', 'raw']
+    rb_elements_types: ['str', 'int', 'bool', 'dict', 'path']
+  tasks:
+    - name: Carregar defaults e argument specs da role
+      ansible.builtin.set_fact:
+        rb_defaults: >-
+          {{ lookup('file', (playbook_dir | dirname) ~ '/roles/rollback/defaults/main.yml')
+             | from_yaml }}
+        rb_specs: >-
+          {{ (lookup('file', (playbook_dir | dirname) ~ '/roles/rollback/meta/argument_specs.yml')
+              | from_yaml).argument_specs.main.options }}
+
+    - name: Defaults da role usam o prefixo rb_
+      ansible.builtin.assert:
+        that:
+          - rb_defaults.keys() | reject('match', '^rb_') | list | length == 0
+        fail_msg: "Sem prefixo rb_: {{ rb_defaults.keys() | reject('match', '^rb_') | list }}"
+
+    - name: Toda variável pública tem argument spec
+      ansible.builtin.assert:
+        that:
+          - rb_defaults.keys() | reject('in', rb_specs.keys() | list) | list | length == 0
+        fail_msg: "Sem argument spec: {{ rb_defaults.keys() | reject('in', rb_specs.keys() | list) | list }}"
+
+    - name: Toda argument spec aponta para uma variável real
+      ansible.builtin.assert:
+        that:
+          - rb_specs.keys() | reject('in', rb_defaults.keys() | list) | list | length == 0
+        fail_msg: "Spec sem variável: {{ rb_specs.keys() | reject('in', rb_defaults.keys() | list) | list }}"
+
+    - name: Estrutura de cada argument spec
+      ansible.builtin.assert:
+        that:
+          - item.value.type is defined
+          - item.value.type in rb_spec_types
+          - item.value.description is defined
+          - item.value.description | length >= 10
+          - >-
+            item.value.type != 'list' or
+            (item.value.elements is defined and item.value.elements in rb_elements_types)
+        fail_msg: "Spec inválida: {{ item.key }} => {{ item.value }}"
+      loop: "{{ rb_specs | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Caminhos são absolutos
+      ansible.builtin.assert:
+        that:
+          - item.value is match('^/')
+        fail_msg: "Caminho não absoluto: {{ item.key }}={{ item.value }}"
+      loop: "{{ rb_defaults | dict2items | selectattr('key', 'match', '.*(_file|_dir|_dropin)$') | list }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Lista de arquivos gerenciados contém caminhos absolutos
+      ansible.builtin.assert:
+        that:
+          - rb_defaults.rb_ssh_managed_files | reject('match', '^/') | list | length == 0
+          - rb_defaults.rb_ssh_managed_files | unique | length == rb_defaults.rb_ssh_managed_files | length
+
+    - name: OTP e porta têm padrões seguros
+      ansible.builtin.assert:
+        that:
+          - rb_defaults.rb_ssh_enabled | bool
+          - rb_defaults.rb_ssh_disable_otp | bool
+          - rb_defaults.rb_ssh_keep_port | bool
+          - not (rb_defaults.rb_firewall_disable | bool)
+          - not (rb_defaults.rb_fail2ban_disable | bool)
+        fail_msg: "Padrões inesperados no rollback: {{ rb_defaults }}"
+
+    - name: Guardas rejeitam entradas inválidas
+      ansible.builtin.validate_argument_spec:
+        argument_spec: "{{ item.spec }}"
+        provided_arguments: "{{ item.params }}"
+      register: rb_invalid_guard
+      failed_when: false
+      changed_when: false
+      loop:
+        - name: lista de arquivos como dicionário
+          spec: {rb_ssh_managed_files: "{{ rb_specs.rb_ssh_managed_files }}"}
+          params: {rb_ssh_managed_files: {a: b}}
+        - name: booleano inválido
+          spec: {rb_firewall_disable: "{{ rb_specs.rb_firewall_disable }}"}
+          params: {rb_firewall_disable: talvez}
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Toda entrada inválida foi rejeitada
+      ansible.builtin.assert:
+        that:
+          - item.msg is search('Validation of arguments failed')
+        fail_msg: "A guarda aceitou uma entrada inválida: {{ item.item.name }}"
+      loop: "{{ rb_invalid_guard.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+
+    - name: Guarda aceita uma lista válida
+      ansible.builtin.validate_argument_spec:
+        argument_spec:
+          rb_ssh_managed_files: "{{ rb_specs.rb_ssh_managed_files }}"
+        provided_arguments:
+          rb_ssh_managed_files: [/etc/ssh/sshd_config.d/99-hardening.conf]
+      register: rb_valid_guard
+      failed_when: false
+      changed_when: false
+
+    - name: Entrada válida não foi rejeitada
+      ansible.builtin.assert:
+        that:
+          - rb_valid_guard.msg is not search('Validation of arguments failed')
+        fail_msg: "Rejeitou uma entrada válida: {{ rb_valid_guard.msg | default('') }}"

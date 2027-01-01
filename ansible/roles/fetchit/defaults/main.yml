@@ -1,0 +1,8 @@
+---
+fetchit_user: app
+fetchit_uid: 1000
+fetchit_home: "/home/{{ fetchit_user }}/.fetchit"
+fetchit_image: quay.io/fetchit/fetchit:latest
+fetchit_config_src: "{{ playbook_dir }}/../../app/eggs/.fetchit/config.yaml"
+fetchit_container_name: fetchit
+fetchit_volume_name: fetchit-volume

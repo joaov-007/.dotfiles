@@ -1,0 +1,42 @@
+---
+# Rollback do hardening aplicado por playbooks/hardening.yml e pela role sshd.
+# Cada área tem uma flag. O foco padrão é o SSH: remove os drop-ins gerenciados
+# e desliga o OTP (PAM google-authenticator) mantendo a porta atual, para não
+# derrubar a conexão que está executando o playbook.
+
+# ---------------------------------------------------------------------------
+# SSH
+# ---------------------------------------------------------------------------
+rb_ssh_enabled: true
+rb_ssh_disable_otp: true
+# Mantém a porta em uso (ansible_port) no drop-in de rollback. Desligue só se
+# quiser voltar à porta do sshd_config original conscientemente.
+rb_ssh_keep_port: true
+rb_ssh_config_dir: /etc/ssh/sshd_config.d
+# Drop-ins escritos pelas roles sshd/hardening que devem sumir.
+rb_ssh_managed_files:
+  - /etc/ssh/sshd_config.d/00-hardening.conf
+  - /etc/ssh/sshd_config.d/99-hardening.conf
+rb_ssh_rollback_file: /etc/ssh/sshd_config.d/00-rollback.conf
+rb_ssh_pam_file: /etc/pam.d/sshd
+rb_ssh_pam_otp_line: "auth required pam_google_authenticator.so"
+
+# ---------------------------------------------------------------------------
+# Sistema
+# ---------------------------------------------------------------------------
+rb_system_enabled: true
+rb_sysctl_file: /etc/sysctl.d/99-hardening.conf
+rb_limits_file: /etc/security/limits.d/99-hardening.conf
+rb_needrestart_file: /etc/needrestart/conf.d/99-hardening.conf
+rb_pwquality_file: /etc/security/pwquality.conf
+rb_pwquality_marker: HARDENING
+rb_tmp_dropin: /etc/systemd/system/tmp.mount.d/99-hardening.conf
+rb_tmp_remount: true
+# Reabilita (unmask + start) os serviços listados em pi_disable_services.
+rb_reenable_services: false
+
+# ---------------------------------------------------------------------------
+# Firewall e fail2ban (opt-in: podem cortar o acesso)
+# ---------------------------------------------------------------------------
+rb_firewall_disable: false
+rb_fail2ban_disable: false

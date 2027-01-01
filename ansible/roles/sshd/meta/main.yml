@@ -1,0 +1,17 @@
+---
+galaxy_info:
+  role_name: sshd
+  author: joaov-007
+  description: Moves SSH to a quiet port, locks the door to keys plus a one-time code, and hands the OTP check to PAM.
+  license: MIT
+  min_ansible_version: "2.10"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - sshd
+    - security
+    - twofactor
+    - pam
+dependencies: []

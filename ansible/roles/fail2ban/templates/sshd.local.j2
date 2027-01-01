@@ -1,0 +1,14 @@
+[DEFAULT]
+ignoreip = {{ fail2ban_ignoreip | join(' ') }}
+banaction = {{ fail2ban_banaction }}
+
+[sshd]
+enabled = {{ fail2ban_sshd_enabled | string | lower }}
+backend = {{ fail2ban_sshd_backend }}
+port = {{ fail2ban_sshd_port }}
+mode = {{ fail2ban_sshd_mode }}
+maxretry = {{ fail2ban_sshd_maxretry }}
+findtime = {{ fail2ban_sshd_findtime }}
+bantime = {{ fail2ban_sshd_bantime }}
+bantime.increment = {{ fail2ban_sshd_bantime_increment | string | lower }}
+bantime.maxtime = {{ fail2ban_sshd_bantime_maxtime }}

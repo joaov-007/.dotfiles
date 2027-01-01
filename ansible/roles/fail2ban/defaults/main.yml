@@ -1,0 +1,17 @@
+---
+fail2ban_sshd_enabled: true
+fail2ban_sshd_backend: systemd
+# Porta que o sshd realmente escuta (a mesma da conexão do Ansible).
+fail2ban_sshd_port: "{{ ansible_port | default(22) }}"
+fail2ban_sshd_mode: aggressive
+fail2ban_sshd_maxretry: 5
+fail2ban_sshd_findtime: 10m
+fail2ban_sshd_bantime: 1h
+fail2ban_sshd_bantime_increment: true
+fail2ban_sshd_bantime_maxtime: 1w
+
+fail2ban_ignoreip:
+  - 127.0.0.1/8
+  - "::1"
+fail2ban_banaction: ufw
+fail2ban_jail_file: /etc/fail2ban/jail.d/sshd.local

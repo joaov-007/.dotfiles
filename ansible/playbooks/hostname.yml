@@ -1,0 +1,7 @@
+---
+- name: Configure hostname
+  hosts: raspberrypi
+  become: true
+  gather_facts: true
+  roles:
+    - role: hostname

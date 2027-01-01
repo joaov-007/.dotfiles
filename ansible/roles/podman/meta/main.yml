@@ -1,0 +1,16 @@
+---
+galaxy_info:
+  role_name: podman
+  author: joaov-007
+  description: Brings in Podman and its toolbox, then teaches it which registries are welcome.
+  license: MIT
+  min_ansible_version: "2.10"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - containers
+    - podman
+    - registries
+dependencies: []

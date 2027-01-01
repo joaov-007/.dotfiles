@@ -1,0 +1,230 @@
+---
+# Renderiza cada template com cenários diferentes e confere o conteúdo.
+# Roda no controlador, sem tocar no sistema alvo.
+- name: Renderização dos templates
+  hosts: test
+  gather_facts: true
+  vars_files:
+    - ../inventory/group_vars/all/hardening.yml
+    - ../roles/sshd/defaults/main.yml
+    - ../roles/fail2ban/defaults/main.yml
+    - ../roles/ufw/defaults/main.yml
+  tasks:
+    # ------------------------------------------------------------------
+    # SSH (role sshd)
+    # ------------------------------------------------------------------
+    - name: SSH - senha ligada, kbd desligado, AllowUsers preenchido
+      ansible.builtin.set_fact:
+        ssh_a: "{{ lookup('template', playbook_dir ~ '/../roles/sshd/templates/sshd-hardening.conf.j2') }}"
+      vars:
+        sshd_port: 22
+        sshd_password_authentication: "yes"
+        sshd_kbd_interactive_authentication: "no"
+        sshd_permit_root_login: "no"
+        sshd_allow_users: [pi, admin]
+        sshd_allow_tcp_forwarding: false
+        sshd_allow_agent_forwarding: false
+        sshd_max_auth_tries: 4
+        sshd_authentication_methods: ''
+        sshd_emit_challenge_response: false
+
+    - name: SSH - conferir cenário A
+      ansible.builtin.assert:
+        that:
+          - ssh_a is search('(?m)^Port 22$')
+          - ssh_a is search('(?m)^PasswordAuthentication yes$')
+          - ssh_a is search('(?m)^KbdInteractiveAuthentication no$')
+          - ssh_a is search('(?m)^PermitRootLogin no$')
+          - ssh_a is search('(?m)^AllowUsers pi admin$')
+          - ssh_a is search('(?m)^UsePAM yes$')
+          - ssh_a is search('(?m)^MaxAuthTries 4$')
+          - ssh_a is search('(?m)^AllowTcpForwarding no$')
+          - ssh_a is search('(?m)^AllowAgentForwarding no$')
+          - "'ChallengeResponseAuthentication' not in ssh_a"
+          - "'AuthenticationMethods' not in ssh_a"
+        fail_msg: "SSH A inesperado:\n{{ ssh_a }}"
+
+    - name: SSH - porta alta, chave-only, kbd ligado, sem AllowUsers
+      ansible.builtin.set_fact:
+        ssh_b: "{{ lookup('template', playbook_dir ~ '/../roles/sshd/templates/sshd-hardening.conf.j2') }}"
+      vars:
+        sshd_port: 9999
+        sshd_password_authentication: "no"
+        sshd_kbd_interactive_authentication: "yes"
+        sshd_allow_users: []
+        sshd_allow_tcp_forwarding: true
+        sshd_allow_agent_forwarding: true
+        sshd_authentication_methods: "publickey,keyboard-interactive"
+        sshd_emit_challenge_response: true
+        sshd_challenge_response_authentication: "yes"
+
+    - name: SSH - conferir cenário B
+      ansible.builtin.assert:
+        that:
+          - ssh_b is search('(?m)^Port 9999$')
+          - ssh_b is search('(?m)^PasswordAuthentication no$')
+          - ssh_b is search('(?m)^KbdInteractiveAuthentication yes$')
+          - ssh_b is search('(?m)^ChallengeResponseAuthentication yes$')
+          - ssh_b is search('(?m)^AllowTcpForwarding yes$')
+          - ssh_b is search('(?m)^AllowAgentForwarding yes$')
+          - ssh_b is search('(?m)^AuthenticationMethods publickey,keyboard-interactive$')
+          - "'AllowUsers' not in ssh_b"
+        fail_msg: "SSH B inesperado:\n{{ ssh_b }}"
+
+    # ------------------------------------------------------------------
+    # /tmp
+    # ------------------------------------------------------------------
+    - name: Tmp.mount - noexec ligado
+      ansible.builtin.set_fact:
+        tmp_a: "{{ lookup('template', playbook_dir ~ '/../roles/hardening/templates/tmp.mount.j2') }}"
+      vars:
+        pi_tmp_noexec: true
+
+    - name: Tmp.mount - noexec desligado
+      ansible.builtin.set_fact:
+        tmp_b: "{{ lookup('template', playbook_dir ~ '/../roles/hardening/templates/tmp.mount.j2') }}"
+      vars:
+        pi_tmp_noexec: false
+
+    - name: Tmp.mount - conferir
+      ansible.builtin.assert:
+        that:
+          - "'Options=mode=1777,noexec,nosuid,nodev' in tmp_a"
+          - "'Options=mode=1777,nosuid,nodev' in tmp_b"
+          - "'noexec' not in tmp_b"
+        fail_msg: "tmp A={{ tmp_a }} / B={{ tmp_b }}"
+
+    # ------------------------------------------------------------------
+    # sysctl
+    # ------------------------------------------------------------------
+    - name: Sysctl - renderizar
+      ansible.builtin.set_fact:
+        sysctl_a: "{{ lookup('template', playbook_dir ~ '/../roles/hardening/templates/99-hardening.conf.j2') }}"
+      vars:
+        pi_sysctl_settings:
+          kernel.kptr_restrict: 2
+          net.ipv4.tcp_syncookies: 1
+
+    - name: Sysctl - conferir
+      ansible.builtin.assert:
+        that:
+          - sysctl_a is search('(?m)^kernel\.kptr_restrict = 2$')
+          - sysctl_a is search('(?m)^net\.ipv4\.tcp_syncookies = 1$')
+        fail_msg: "sysctl inesperado:\n{{ sysctl_a }}"
+
+    # ------------------------------------------------------------------
+    # fail2ban (role fail2ban)
+    # ------------------------------------------------------------------
+    - name: Fail2ban - ban via ufw
+      ansible.builtin.set_fact:
+        f2b_a: "{{ lookup('template', playbook_dir ~ '/../roles/fail2ban/templates/sshd.local.j2') }}"
+      vars:
+        fail2ban_banaction: ufw
+        fail2ban_sshd_bantime: 1h
+        fail2ban_sshd_findtime: 10m
+        fail2ban_sshd_maxretry: 5
+        fail2ban_ignoreip: [127.0.0.1/8, '::1']
+        fail2ban_sshd_port: 22
+
+    - name: Fail2ban - ban via nftables
+      ansible.builtin.set_fact:
+        f2b_b: "{{ lookup('template', playbook_dir ~ '/../roles/fail2ban/templates/sshd.local.j2') }}"
+      vars:
+        fail2ban_banaction: nftables-multiport
+        fail2ban_ignoreip: [10.0.0.0/8]
+        fail2ban_sshd_port: 9999
+
+    - name: Fail2ban - conferir
+      ansible.builtin.assert:
+        that:
+          - f2b_a is search('(?m)^\[DEFAULT\]$')
+          - f2b_a is search('(?m)^banaction = ufw$')
+          - f2b_a is search('(?m)^ignoreip = 127\.0\.0\.1/8 ::1$')
+          - f2b_a is search('(?m)^port = 22$')
+          - f2b_a is search('(?m)^mode = aggressive$')
+          - f2b_a is search('(?m)^backend = systemd$')
+          - f2b_a is search('(?m)^maxretry = 5$')
+          - f2b_a is search('(?m)^\[sshd\]$')
+          - f2b_a is search('(?m)^enabled = true$')
+          - f2b_b is search('(?m)^banaction = nftables-multiport$')
+          - f2b_b is search('(?m)^ignoreip = 10\.0\.0\.0/8$')
+          - f2b_b is search('(?m)^port = 9999$')
+        fail_msg: "fail2ban A:\n{{ f2b_a }}\nB:\n{{ f2b_b }}"
+
+    # ------------------------------------------------------------------
+    # auditd (arquitetura)
+    # ------------------------------------------------------------------
+    - name: Auditd - arquitetura aarch64
+      ansible.builtin.set_fact:
+        audit_a: "{{ lookup('template', playbook_dir ~ '/../roles/hardening/templates/99-hardening.rules.j2') }}"
+      vars:
+        pi_audit_arch: aarch64
+
+    - name: Auditd - arquitetura armv7l
+      ansible.builtin.set_fact:
+        audit_b: "{{ lookup('template', playbook_dir ~ '/../roles/hardening/templates/99-hardening.rules.j2') }}"
+      vars:
+        pi_audit_arch: armv7l
+
+    - name: Auditd - conferir
+      ansible.builtin.assert:
+        that:
+          - audit_a.splitlines() | first == '-D'
+          - audit_a is search('arch=b64')
+          - audit_b is search('arch=b32')
+          - "'arch=b64' not in audit_b"
+          - audit_a is search('(?m)^-f 1$')
+          - audit_a is search('-k identity')
+          - audit_a is search('-k scope')
+          - audit_a is search('-k root_exec')
+          - audit_a is search('-k modules')
+          - audit_a is search('-k time-change')
+        fail_msg: "auditd A:\n{{ audit_a }}\nB:\n{{ audit_b }}"
+
+    # ------------------------------------------------------------------
+    # unattended-upgrades
+    # ------------------------------------------------------------------
+    - name: Updates - sem reboot automático
+      ansible.builtin.set_fact:
+        upd_a: "{{ lookup('template', playbook_dir ~ '/../roles/hardening/templates/51-hardening.conf.j2') }}"
+      vars:
+        pi_unattended_upgrades_reboot: false
+        pi_unattended_upgrades_origins:
+          - "origin=Debian,codename=bookworm,label=Debian-Security"
+
+    - name: Updates - com reboot automático
+      ansible.builtin.set_fact:
+        upd_b: "{{ lookup('template', playbook_dir ~ '/../roles/hardening/templates/51-hardening.conf.j2') }}"
+      vars:
+        pi_unattended_upgrades_reboot: true
+
+    - name: Updates - conferir
+      ansible.builtin.assert:
+        that:
+          - upd_a is search('(?m)^        "origin=Debian,codename=bookworm,label=Debian-Security";$')
+          - upd_a is search('Automatic-Reboot "false"')
+          - upd_b is search('Automatic-Reboot "true"')
+          - upd_a is search('Remove-Unused-Kernel-Packages "true"')
+        fail_msg: "updates A:\n{{ upd_a }}\nB:\n{{ upd_b }}"
+
+    # ------------------------------------------------------------------
+    # ufw logrotate
+    # ------------------------------------------------------------------
+    - name: Ufw - logrotate
+      ansible.builtin.set_fact:
+        ufw_lr: "{{ lookup('template', playbook_dir ~ '/../roles/ufw/templates/ufw-logrotate.j2') }}"
+      vars:
+        ufw_logrotate_frequency: weekly
+        ufw_logrotate_rotate: 12
+        ufw_logrotate_compress: true
+
+    - name: Ufw - conferir logrotate
+      ansible.builtin.assert:
+        that:
+          - ufw_lr is search('(?m)^/var/log/ufw\.log \{$')
+          - ufw_lr is search('(?m)^    weekly$')
+          - ufw_lr is search('(?m)^    rotate 12$')
+          - ufw_lr is search('(?m)^    compress$')
+          - ufw_lr is search('postrotate')
+          - ufw_lr is search('rsyslog')
+        fail_msg: "logrotate inesperado:\n{{ ufw_lr }}"

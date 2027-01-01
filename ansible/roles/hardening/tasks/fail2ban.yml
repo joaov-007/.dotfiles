@@ -1,0 +1,15 @@
+---
+# Uma única implementação de fail2ban no monorepo: a role fail2ban.
+- name: Bloco do fail2ban
+  when: pi_fail2ban_enabled | bool
+  block:
+    - name: Aplicar fail2ban gerenciado
+      ansible.builtin.include_role:
+        name: fail2ban
+      vars:
+        fail2ban_sshd_port: "{{ pi_ssh_port }}"
+        fail2ban_banaction: "{{ pi_fail2ban_banaction }}"
+        fail2ban_sshd_bantime: "{{ pi_fail2ban_bantime }}"
+        fail2ban_sshd_findtime: "{{ pi_fail2ban_findtime }}"
+        fail2ban_sshd_maxretry: "{{ pi_fail2ban_maxretry }}"
+        fail2ban_ignoreip: "{{ pi_fail2ban_ignoreip }}"

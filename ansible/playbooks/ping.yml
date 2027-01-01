@@ -1,0 +1,7 @@
+---
+- name: Ping Raspberry Pi hosts
+  hosts: raspberrypi
+  gather_facts: false
+  tasks:
+    - name: Ping
+      ansible.builtin.ping:

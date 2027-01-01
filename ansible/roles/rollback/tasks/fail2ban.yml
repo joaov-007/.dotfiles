@@ -1,0 +1,7 @@
+---
+- name: Desativar o fail2ban
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: stopped
+    enabled: false
+  when: rb_fail2ban_disable | bool

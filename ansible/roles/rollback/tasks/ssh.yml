@@ -1,0 +1,48 @@
+---
+- name: Garantir diretório de configuração do sshd
+  ansible.builtin.file:
+    path: "{{ rb_ssh_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Remover drop-ins de hardening do SSH
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ rb_ssh_managed_files }}"
+  notify: Recarregar SSH
+
+- name: Escrever drop-in de rollback do SSH
+  ansible.builtin.template:
+    src: sshd-rollback.conf.j2
+    dest: "{{ rb_ssh_rollback_file }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "/usr/sbin/sshd -t -f %s"
+  notify: Recarregar SSH
+
+- name: Remover OTP do PAM do SSH
+  ansible.builtin.lineinfile:
+    path: "{{ rb_ssh_pam_file }}"
+    line: "{{ rb_ssh_pam_otp_line }}"
+    state: absent
+  notify: Recarregar SSH
+  when: rb_ssh_disable_otp | bool
+
+- name: Validar configuração efetiva do sshd
+  ansible.builtin.command: sshd -t
+  changed_when: false
+
+- name: Garantir serviço SSH ativo
+  ansible.builtin.service:
+    name: ssh
+    state: started
+    enabled: true
+
+# Aplica o reload antes do resto do playbook: se algo mais falhar, o SSH já
+# está no estado de rollback.
+- name: Aplicar mudanças do SSH agora
+  ansible.builtin.meta: flush_handlers

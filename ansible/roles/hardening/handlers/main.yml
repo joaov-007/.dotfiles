@@ -1,0 +1,29 @@
+---
+# Reúne os handlers das áreas do hardening.
+- name: Recarregar sysctl
+  ansible.builtin.command: sysctl --system
+  changed_when: true
+
+- name: Recarregar systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Remontar /tmp  # noqa: command-instead-of-module
+  ansible.builtin.command: >-
+    mount -o remount,{{ 'noexec,' if pi_tmp_noexec | bool else '' }}nosuid,nodev /tmp
+  changed_when: true
+  failed_when: false
+
+- name: Reiniciar fail2ban
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: restarted
+
+- name: Recarregar SSH
+  ansible.builtin.service:
+    name: ssh
+    state: reloaded
+
+- name: Aplicar regras de auditoria
+  ansible.builtin.command: augenrules --load
+  changed_when: true

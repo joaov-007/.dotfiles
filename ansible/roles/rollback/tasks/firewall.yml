@@ -1,0 +1,21 @@
+---
+- name: Ler o estado do ufw
+  ansible.builtin.command: ufw status
+  register: rb_ufw_status
+  changed_when: false
+  failed_when: false
+  when: rb_firewall_disable | bool
+
+- name: Desativar o ufw
+  ansible.builtin.command: ufw --force disable
+  changed_when: true
+  when:
+    - rb_firewall_disable | bool
+    - "'Status: active' in rb_ufw_status.stdout"
+
+- name: Avisar que as regras continuam salvas
+  ansible.builtin.debug:
+    msg: >-
+      ufw desativado; as regras continuam em /etc/ufw. Para apagá-las:
+      sudo ufw --force reset (isso remove TODAS as regras).
+  when: rb_firewall_disable | bool

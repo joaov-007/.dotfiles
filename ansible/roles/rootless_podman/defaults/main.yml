@@ -1,0 +1,6 @@
+---
+podman_user_name: app
+podman_uid_start: 100000
+podman_uid_end: 165535
+podman_gid_start: 200000
+podman_gid_end: 265535

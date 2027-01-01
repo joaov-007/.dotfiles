@@ -1,0 +1,7 @@
+---
+# Safety gate: removing Tailscale drops tailnet access (and SSH if you connect
+# via the 100.x.y.z address). Set to true only when you have another access path.
+tailscale_remove_confirm: false
+
+tailscale_remove_state: true
+tailscale_remove_package: true

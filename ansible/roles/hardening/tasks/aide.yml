@@ -1,0 +1,22 @@
+---
+- name: Garantir AIDE instalado
+  ansible.builtin.apt:
+    name:
+      - aide
+      - aide-common
+    state: present
+
+- name: Inicializar base do AIDE
+  ansible.builtin.command: aideinit -y
+  args:
+    creates: /var/lib/aide/aide.db
+  when: pi_aide_init | bool
+
+- name: Lembrar que o AIDE precisa de uma base
+  ansible.builtin.debug:
+    msg: >-
+      AIDE instalado, mas a base ainda não foi criada.
+      Rode à mão: sudo aideinit -y
+      (demora alguns minutos no Pi) e depois:
+      sudo mv /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+  when: not (pi_aide_init | bool)

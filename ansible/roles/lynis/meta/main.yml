@@ -1,0 +1,16 @@
+---
+galaxy_info:
+  role_name: lynis
+  author: joaov-007
+  description: Installs Lynis, the paranoid house inspector that walks the system and points at weak locks.
+  license: MIT
+  min_ansible_version: "2.10"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - security
+    - audit
+    - hardening
+dependencies: []

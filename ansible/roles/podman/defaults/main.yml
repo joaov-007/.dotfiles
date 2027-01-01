@@ -1,0 +1,21 @@
+---
+podman_packages:
+  - podman
+  - podman-compose
+  - buildah
+  - skopeo
+  - slirp4netns
+  - fuse-overlayfs
+  - uidmap
+
+podman_registries:
+  - docker.io
+  - quay.io
+  - ghcr.io
+  - gcr.io
+  - registry.fedoraproject.org
+
+podman_registries_search:
+  - docker.io
+  - quay.io
+  - ghcr.io

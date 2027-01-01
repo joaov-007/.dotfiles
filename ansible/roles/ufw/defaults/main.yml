@@ -1,0 +1,37 @@
+---
+# Políticas padrão. Entrada e encaminhamento fechados; saída liberada.
+ufw_default_incoming: deny
+ufw_default_outgoing: allow
+ufw_default_routed: deny
+
+ufw_enable: true
+ufw_logging: low
+
+# Rotação do /var/log/ufw.log.
+ufw_logrotate_enabled: true
+ufw_logrotate_frequency: weekly
+ufw_logrotate_rotate: 12
+ufw_logrotate_compress: true
+
+# SSH: regra entra antes das políticas padrão e usa rate limit por padrão.
+ufw_ssh_port: 9999
+ufw_ssh_rate_limit: true
+
+# Acesso pela interface do Tailscale (mantém o comportamento do host eggs).
+ufw_allow_tailscale: true
+ufw_tailscale_interface: tailscale0
+
+# Regras simples: lista de portas.
+ufw_allowed_ports: []
+
+# Regras completas:
+#   - { rule: allow, port: "443", proto: tcp, from: any, comment: "https" }
+ufw_extra_rules: []
+
+# Redefinição das regras.
+# ufw_reset=true: zera TODAS as regras a cada execução e reaplica (explícito).
+# ufw_reset_on_change=true: zera só quando a assinatura das regras desejadas
+# muda em relação à última aplicada; nunca zera na primeira adoção.
+ufw_reset: false
+ufw_reset_on_change: false
+ufw_state_file: /etc/ufw/.ansible-managed-rules

@@ -1,0 +1,10 @@
+---
+# Remove Tailscale from the host.
+# WARNING: if you connect over the tailnet IP (100.x.y.z), this will cut access.
+# Update ansible/inventory/hosts.yml to a LAN IP/hostname first.
+- name: Remove Tailscale
+  hosts: raspberrypi
+  become: true
+  gather_facts: true
+  roles:
+    - role: tailscale_remove

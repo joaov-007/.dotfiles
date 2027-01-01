@@ -1,0 +1,16 @@
+---
+galaxy_info:
+  role_name: fetchit
+  author: joaov-007
+  description: Bootstraps FetchIt as a rootless user service, mounting its config, the podman socket and a persistent engine volume.
+  license: MIT
+  min_ansible_version: "2.10"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - gitops
+    - podman
+    - containers
+dependencies: []

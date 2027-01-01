@@ -1,0 +1,30 @@
+---
+# Rollback do hardening. Por padrão desfaz o SSH (remove drop-ins e OTP) e as
+# configurações de sistema; firewall/fail2ban só com flag.
+#
+#   ansible-playbook playbooks/rollback.yml --check --diff
+#   ansible-playbook playbooks/rollback.yml
+#   ansible-playbook playbooks/rollback.yml --tags ssh
+#   ansible-playbook playbooks/rollback.yml -e rb_firewall_disable=true
+- name: Rollback do hardening do Raspberry Pi
+  hosts: raspberrypi
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: rollback
+      tags: [rollback]
+
+  post_tasks:
+    - name: Resumo do rollback
+      ansible.builtin.debug:
+        msg:
+          - "SSH: {{ 'drop-ins removidos e OTP desligado' if rb_ssh_enabled | bool else 'não alterado' }}"
+          - "Sistema: {{ 'arquivos do hardening removidos' if rb_system_enabled | bool else 'não alterado' }}"
+          - "Firewall: {{ 'ufw desativado' if rb_firewall_disable | bool else 'mantido' }}"
+          - "fail2ban: {{ 'desativado' if rb_fail2ban_disable | bool else 'mantido' }}"
+    - name: Avisar sobre o que o rollback não desfaz
+      ansible.builtin.debug:
+        msg: >-
+          Pacotes removidos, a base do AIDE, o AppArmor no cmdline.txt e as
+          atualizações automáticas não são revertidos. Veja docs/hardening.md.

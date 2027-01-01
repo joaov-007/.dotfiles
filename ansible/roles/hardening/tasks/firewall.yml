@@ -1,0 +1,17 @@
+---
+- name: Bloco do firewall
+  when: pi_firewall_enabled | bool
+  block:
+    # Uma única implementação de firewall no monorepo: a role ufw.
+    # O SSH entra antes das políticas padrão, dentro da role.
+    - name: Aplicar firewall gerenciado
+      ansible.builtin.include_role:
+        name: ufw
+      vars:
+        ufw_ssh_port: "{{ pi_ssh_port }}"
+        ufw_ssh_rate_limit: "{{ pi_firewall_ssh_rate_limit }}"
+        ufw_allow_tailscale: "{{ pi_firewall_allow_tailscale }}"
+        ufw_extra_rules: "{{ pi_firewall_extra_rules }}"
+        ufw_reset: "{{ pi_firewall_reset }}"
+        ufw_reset_on_change: "{{ pi_firewall_reset_on_change }}"
+        ufw_state_file: /etc/ufw/.ansible-managed-rules-hardening

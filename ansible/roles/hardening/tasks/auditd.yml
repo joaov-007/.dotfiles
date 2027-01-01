@@ -1,0 +1,38 @@
+---
+- name: Bloco do auditd
+  when: pi_auditd_enabled | bool
+  block:
+    - name: Garantir auditd instalado
+      ansible.builtin.apt:
+        name:
+          - auditd
+          - audispd-plugins
+        state: present
+
+    - name: Garantir serviço auditd
+      ansible.builtin.systemd:
+        name: auditd
+        enabled: true
+        state: started
+
+    - name: Ajustar tamanho e rotação dos logs
+      ansible.builtin.lineinfile:
+        path: /etc/audit/auditd.conf
+        regexp: '^\s*{{ item.key }}\s*='
+        line: "{{ item.key }} = {{ item.value }}"
+      loop:
+        - { key: max_log_file, value: "{{ pi_auditd_max_log_file }}" }
+        - { key: num_logs, value: "5" }
+        - { key: max_log_file_action, value: "ROTATE" }
+        - { key: space_left_action, value: "SYSLOG" }
+        - { key: admin_space_left_action, value: "SUSPEND" }
+      notify: Aplicar regras de auditoria
+
+    - name: Regras de auditoria
+      ansible.builtin.template:
+        src: 99-hardening.rules.j2
+        dest: /etc/audit/rules.d/99-hardening.rules
+        owner: root
+        group: root
+        mode: "0640"
+      notify: Aplicar regras de auditoria

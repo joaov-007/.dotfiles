@@ -1,0 +1,28 @@
+# Gerenciado pelo Ansible
+Port {{ sshd_port }}
+PermitRootLogin {{ sshd_permit_root_login }}
+PasswordAuthentication {{ sshd_password_authentication }}
+PubkeyAuthentication {{ sshd_pubkey_authentication }}
+PermitEmptyPasswords {{ sshd_permit_empty_passwords }}
+KbdInteractiveAuthentication {{ sshd_kbd_interactive_authentication }}
+{% if sshd_emit_challenge_response | bool %}
+ChallengeResponseAuthentication {{ sshd_challenge_response_authentication }}
+{% endif %}
+UsePAM {{ sshd_use_pam }}
+
+X11Forwarding {{ sshd_x11_forwarding }}
+AllowAgentForwarding {{ 'yes' if sshd_allow_agent_forwarding | bool else 'no' }}
+AllowTcpForwarding {{ 'yes' if sshd_allow_tcp_forwarding | bool else 'no' }}
+PermitUserEnvironment no
+MaxAuthTries {{ sshd_max_auth_tries }}
+MaxSessions {{ sshd_max_sessions }}
+LoginGraceTime {{ sshd_login_grace_time }}
+ClientAliveInterval {{ sshd_client_alive_interval }}
+ClientAliveCountMax {{ sshd_client_alive_count_max }}
+LogLevel {{ sshd_log_level }}
+{% if sshd_allow_users | length > 0 %}
+AllowUsers {{ sshd_allow_users | join(' ') }}
+{% endif %}
+{% if sshd_authentication_methods | length > 0 %}
+AuthenticationMethods {{ sshd_authentication_methods }}
+{% endif %}

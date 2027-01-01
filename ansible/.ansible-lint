@@ -1,0 +1,4 @@
+---
+# Variáveis usam o prefixo do projeto (pi_) de propósito, não o nome da role.
+skip_list:
+  - var-naming[no-role-prefix]

@@ -1,0 +1,12 @@
+---
+- name: Pull container image fetchit
+  hosts: raspberrypi
+  become: false
+  gather_facts: false
+  vars:
+    container_image: quay.io/fetchit/fetchit:latest
+  tasks:
+    - name: Pull image
+      ansible.builtin.command: podman pull {{ container_image }}
+      register: pull_result
+      changed_when: "'Downloaded' in pull_result.stdout or 'Status: Downloaded' in pull_result.stdout"

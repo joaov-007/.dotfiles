@@ -1,0 +1,7 @@
+---
+- name: Install and configure Podman
+  hosts: raspberrypi
+  become: true
+  gather_facts: true
+  roles:
+    - role: podman

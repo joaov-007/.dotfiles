@@ -1,0 +1,7 @@
+---
+- name: Configure user shell PATH
+  hosts: raspberrypi
+  become: true
+  gather_facts: true
+  roles:
+    - role: shell_path

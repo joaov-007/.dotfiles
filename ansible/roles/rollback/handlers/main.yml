@@ -1,0 +1,18 @@
+---
+- name: Recarregar SSH
+  ansible.builtin.service:
+    name: ssh
+    state: reloaded
+
+- name: Recarregar sysctl
+  ansible.builtin.command: sysctl --system
+  changed_when: true
+
+- name: Recarregar systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Remontar /tmp  # noqa: command-instead-of-module
+  ansible.builtin.command: mount -o remount,nosuid,nodev /tmp
+  changed_when: true
+  failed_when: false

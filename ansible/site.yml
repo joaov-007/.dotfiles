@@ -1,0 +1,31 @@
+---
+# Runs every playbook in a sensible order with a single -K prompt.
+# Usage: ansible-playbook site.yml -K
+# Selective: ansible-playbook site.yml -K --tags ufw
+- import_playbook: playbooks/ping.yml
+  tags: [ping]
+- import_playbook: playbooks/update.yml
+  tags: [update]
+- import_playbook: playbooks/python.yml
+  tags: [python]
+- import_playbook: playbooks/podman.yml
+  tags: [podman]
+- import_playbook: playbooks/rootless_podman.yml
+  tags: [rootless_podman]
+- import_playbook: playbooks/tailscale.yml
+  tags: [tailscale]
+- import_playbook: playbooks/ufw.yml
+  tags: [ufw]
+- import_playbook: playbooks/fail2ban.yml
+  tags: [fail2ban]
+- import_playbook: playbooks/hostname.yml
+  tags: [hostname]
+- import_playbook: playbooks/shell_path.yml
+  tags: [shell_path]
+- import_playbook: playbooks/lynis.yml
+  tags: [lynis]
+- import_playbook: playbooks/fetchit_install.yml
+  tags: [fetchit_install]
+# sshd last: it can change the port / disable password auth and lock you out.
+- import_playbook: playbooks/sshd.yml
+  tags: [sshd]

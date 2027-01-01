@@ -1,0 +1,12 @@
+# Gerenciado pelo Ansible: rollback do hardening de SSH.
+# Mantém a porta em uso para não perder a conexão atual.
+{% if rb_ssh_keep_port | bool %}
+Port {{ ansible_port | default(22) }}
+{% endif %}
+KbdInteractiveAuthentication no
+{% if rb_ssh_disable_otp | bool %}
+# "any" libera o login por uma única etapa; com KbdInteractive desligado,
+# o OTP não pode mais ser exigido, mesmo que outro arquivo liste métodos.
+AuthenticationMethods any
+{% endif %}
+UsePAM yes

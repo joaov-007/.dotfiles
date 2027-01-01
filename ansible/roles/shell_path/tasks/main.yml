@@ -1,0 +1,37 @@
+---
+- name: Ensure .bashrc exists
+  ansible.builtin.file:
+    path: "/home/{{ shell_path_user }}/.bashrc"
+    state: touch
+    owner: "{{ shell_path_user }}"
+    group: "{{ shell_path_user }}"
+    mode: "0644"
+    modification_time: preserve
+    access_time: preserve
+
+- name: Check for managed block
+  ansible.builtin.command: 'grep -q "ANSIBLE MANAGED BLOCK - shell_path" /home/{{ shell_path_user }}/.bashrc'
+  register: shell_path_block
+  changed_when: false
+  failed_when: false
+
+# Only migrate a pre-existing bare line once, before the block exists.
+- name: Remove unmanaged PATH lines
+  ansible.builtin.lineinfile:
+    path: "/home/{{ shell_path_user }}/.bashrc"
+    line: "{{ item }}"
+    state: absent
+  loop: "{{ shell_path_entries }}"
+  when: shell_path_block.rc != 0
+
+# One marked block: idempotent, easy to remove with shell_path_state=absent.
+- name: Manage PATH block
+  ansible.builtin.blockinfile:
+    path: "/home/{{ shell_path_user }}/.bashrc"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - shell_path"
+    block: "{{ shell_path_entries | join('\n') }}"
+    state: "{{ shell_path_state }}"
+    create: true
+    owner: "{{ shell_path_user }}"
+    group: "{{ shell_path_user }}"
+    mode: "0644"

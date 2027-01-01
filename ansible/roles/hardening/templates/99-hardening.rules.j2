@@ -1,0 +1,25 @@
+{% set arch = 'b64' if pi_audit_arch == 'aarch64' else 'b32' %}
+-D
+-b 8192
+--backlog_wait_time 60000
+-f 1
+
+# Identidade e autenticação
+-w /etc/passwd -p wa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+-w /etc/sudoers -p wa -k scope
+-w /etc/sudoers.d/ -p wa -k scope
+-w /etc/ssh/sshd_config -p wa -k sshd
+-w /etc/ssh/sshd_config.d/ -p wa -k sshd
+
+# Escalada de privilégio (executado como root por usuário comum)
+-a always,exit -F arch={{ arch }} -S execve -F euid=0 -F auid>=1000 -F auid!=unset -k root_exec
+
+# Módulos de kernel
+-a always,exit -F arch={{ arch }} -S init_module,finit_module,delete_module -k modules
+
+# Mudanças de hora
+-a always,exit -F arch={{ arch }} -S adjtimex,settimeofday,clock_settime -k time-change
+-w /etc/localtime -p wa -k time-change

@@ -1,0 +1,6 @@
+# Private inventory / secrets
+inventory/hosts.yml
+inventory/*.private.yml
+inventory/*.private.ini
+*.vault.pass
+.vault_pass*

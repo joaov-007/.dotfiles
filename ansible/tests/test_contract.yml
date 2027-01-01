@@ -1,0 +1,138 @@
+---
+# Contrato das variáveis públicas: tipos, faixas, coerência entre si.
+# Não toca no sistema: só lê group_vars e defaults das roles.
+- name: Contrato das variáveis do hardening
+  hosts: test
+  gather_facts: false
+  vars_files:
+    - ../inventory/group_vars/all/hardening.yml
+  vars:
+    pi_group_vars_raw: "{{ lookup('file', '../inventory/group_vars/all/hardening.yml') | from_yaml }}"
+    pi_times_pattern: '^[0-9]+[smhd]$'
+    pi_sysctl_key_pattern: '^[a-z0-9_]+(\.[a-z0-9_]+)+$'
+    pi_ssh_key_prefixes: ['ssh-', 'ecdsa-', 'sk-']
+    pi_firewall_allowed_keys: ['rule', 'port', 'proto', 'from', 'comment']
+    pi_firewall_allowed_rules: ['allow', 'deny', 'limit', 'reject']
+  tasks:
+    - name: Carregar defaults da role
+      ansible.builtin.set_fact:
+        pi_role_defaults: >-
+          {{ lookup('file', (playbook_dir | dirname) ~ '/roles/hardening/defaults/main.yml')
+             | from_yaml }}
+
+    - name: Variáveis conhecidas (group_vars vencem os defaults)
+      ansible.builtin.set_fact:
+        pi_known_vars: "{{ pi_role_defaults | default({}) | combine(pi_group_vars_raw) }}"
+
+    - name: Todas as variáveis públicas usam o prefixo pi_
+      ansible.builtin.assert:
+        that:
+          - pi_group_vars_raw.keys() | reject('match', '^pi_') | list | length == 0
+        fail_msg: >-
+          Sem prefixo pi_:
+          {{ pi_group_vars_raw.keys() | reject('match', '^pi_') | list }}
+
+    - name: Tipos básicos
+      ansible.builtin.assert:
+        that:
+          - pi_ssh_port | type_debug == 'int'
+          - pi_ssh_password_auth | type_debug == 'bool'
+          - pi_ssh_kbd_interactive_auth | type_debug == 'bool'
+          - pi_ssh_permit_root_login | type_debug == 'str'
+          - pi_ssh_allow_users | type_debug == 'list'
+          - pi_ssh_authorized_keys | type_debug == 'list'
+          - pi_tmp_noexec | type_debug == 'bool'
+          - pi_sysctl_settings | type_debug == 'dict'
+          - pi_disable_services | type_debug == 'list'
+          - pi_purge_packages | type_debug == 'list'
+          - pi_firewall_enabled | type_debug == 'bool'
+          - pi_firewall_allow_tailscale | type_debug == 'bool'
+          - pi_firewall_reset | type_debug == 'bool'
+          - pi_firewall_reset_on_change | type_debug == 'bool'
+          - pi_firewall_extra_rules | type_debug == 'list'
+          - pi_fail2ban_enabled | type_debug == 'bool'
+          - pi_fail2ban_maxretry | type_debug == 'int'
+          - pi_fail2ban_ignoreip | type_debug == 'list'
+          - pi_apparmor_enabled | type_debug == 'bool'
+          - pi_apparmor_enforce_profiles | type_debug == 'list'
+          - pi_reboot_allowed | type_debug == 'bool'
+          - pi_auditd_enabled | type_debug == 'bool'
+          - pi_auditd_max_log_file | type_debug == 'int'
+          - pi_unattended_upgrades_enabled | type_debug == 'bool'
+          - pi_unattended_upgrades_reboot | type_debug == 'bool'
+          - pi_unattended_upgrades_origins | type_debug == 'list'
+          - pi_aide_init | type_debug == 'bool'
+
+    - name: Faixas e valores derivados
+      ansible.builtin.assert:
+        that:
+          - pi_ssh_port >= 1
+          - pi_ssh_port <= 65535
+          - pi_ssh_permit_root_login in ['yes', 'no', 'prohibit-password', 'forced-commands-only']
+          - pi_fail2ban_maxretry >= 1
+          - pi_fail2ban_bantime is match(pi_times_pattern)
+          - pi_fail2ban_findtime is match(pi_times_pattern)
+          - pi_auditd_max_log_file >= 1
+          - >-
+            pi_fail2ban_banaction ==
+            ('ufw' if pi_firewall_enabled | bool else 'nftables-multiport')
+        fail_msg: >-
+          banaction={{ pi_fail2ban_banaction }},
+          firewall={{ pi_firewall_enabled }},
+          bantime={{ pi_fail2ban_bantime }},
+          findtime={{ pi_fail2ban_findtime }},
+          maxretry={{ pi_fail2ban_maxretry }},
+          porta={{ pi_ssh_port }}
+
+    - name: Listas sem itens vazios, duplicados ou com espaço
+      ansible.builtin.assert:
+        that:
+          - pi_disable_services | reject('match', '^\S+$') | list | length == 0
+          - pi_disable_services | unique | length == pi_disable_services | length
+          - pi_purge_packages | reject('match', '^\S+$') | list | length == 0
+          - pi_purge_packages | unique | length == pi_purge_packages | length
+          - pi_ssh_allow_users | reject('match', '^\S+$') | list | length == 0
+          - pi_ssh_allow_users | unique | length == pi_ssh_allow_users | length
+          - pi_ssh_authorized_keys | unique | length == pi_ssh_authorized_keys | length
+          - pi_apparmor_enforce_profiles | reject('match', '^\S+$') | list | length == 0
+          - pi_apparmor_enforce_profiles | unique | length == pi_apparmor_enforce_profiles | length
+          - pi_fail2ban_ignoreip | reject('match', '^\S+$') | list | length == 0
+          - pi_unattended_upgrades_origins | reject('search', '=') | list | length == 0
+
+    - name: Chaves públicas parecem chaves
+      ansible.builtin.assert:
+        that:
+          - >-
+            pi_ssh_authorized_keys
+            | reject('match', '^(' ~ pi_ssh_key_prefixes | join('|') ~ ')')
+            | list | length == 0
+        fail_msg: "Entradas que não parecem chave pública: {{ pi_ssh_authorized_keys }}"
+
+    - name: Loopback nunca é banido
+      ansible.builtin.assert:
+        that:
+          - "'127.0.0.1/8' in pi_fail2ban_ignoreip"
+          - "'::1' in pi_fail2ban_ignoreip"
+
+    - name: Sysctls com formato válido
+      ansible.builtin.assert:
+        that:
+          - pi_sysctl_settings.keys() | reject('match', pi_sysctl_key_pattern) | list | length == 0
+          - pi_sysctl_settings.values() | reject('none') | list | length == pi_sysctl_settings | length
+          - pi_sysctl_settings.values() | map('string') | select('search', '\n') | list | length == 0
+        fail_msg: >-
+          Chaves inválidas:
+          {{ pi_sysctl_settings.keys() | reject('match', pi_sysctl_key_pattern) | list }}
+
+    - name: Regras extras do firewall têm só campos conhecidos
+      ansible.builtin.assert:
+        that:
+          - >-
+            pi_firewall_extra_rules | map('dict2items') | flatten
+            | map(attribute='key') | reject('in', pi_firewall_allowed_keys)
+            | list | length == 0
+          - >-
+            pi_firewall_extra_rules | selectattr('rule', 'defined')
+            | map(attribute='rule') | reject('in', pi_firewall_allowed_rules)
+            | list | length == 0
+        fail_msg: "Regra inválida: {{ pi_firewall_extra_rules }}"

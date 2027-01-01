@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  role_name: rootless_podman
+  author: joaov-007
+  description: Lets a normal user run containers as themselves, with subuid ranges, lingering and systemd delegation instead of root.
+  license: MIT
+  min_ansible_version: "2.10"
+  platforms:
+    - name: Debian
+      versions:
+        - all
+  galaxy_tags:
+    - containers
+    - podman
+    - rootless
+    - security
+dependencies:
+  - role: podman

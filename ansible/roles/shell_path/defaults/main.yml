@@ -1,0 +1,5 @@
+---
+shell_path_user: admin
+shell_path_state: present
+shell_path_entries:
+  - 'export PATH="$PATH:$HOME/.local/bin"'

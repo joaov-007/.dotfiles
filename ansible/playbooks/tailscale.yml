@@ -1,0 +1,24 @@
+---
+- name: Install Tailscale
+  hosts: raspberrypi
+  become: false
+  gather_facts: false
+  vars:
+    tailscale_force_update: false
+  tasks:
+    - name: Check if tailscale is already installed
+      ansible.builtin.stat:
+        path: /usr/bin/tailscale
+      register: tailscale_bin
+
+    - name: Run Tailscale install script
+      ansible.builtin.shell: curl -fsSL https://tailscale.com/install.sh | sh
+      args:
+        executable: /bin/bash
+      when: not tailscale_bin.stat.exists or tailscale_force_update
+
+    - name: Verify Tailscale installation
+      ansible.builtin.command: tailscale version
+      register: ts_version
+      changed_when: false
+      failed_when: ts_version.rc != 0

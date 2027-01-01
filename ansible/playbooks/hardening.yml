@@ -1,0 +1,44 @@
+---
+# Perfil de hardening do Raspberry Pi. É opt-in: não entra no site.yml
+# porque mexe em SSH, firewall e AppArmor.
+#
+#   ansible-playbook playbooks/hardening.yml --check --diff
+#   ansible-playbook playbooks/hardening.yml --tags common,updates
+- name: Hardening do Raspberry Pi
+  hosts: raspberrypi
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: hardening
+      tags: [hardening]
+
+  post_tasks:
+    - name: Verificar se há reboot pendente por causa do hardening
+      ansible.builtin.stat:
+        path: /var/lib/pi-hardening/reboot-required
+      register: pi_reboot_marker
+
+    - name: Reiniciar o Pi (somente se pi_reboot_allowed=true)
+      ansible.builtin.reboot:
+        msg: "Reboot pelo playbook de hardening"
+        reboot_timeout: 600
+      when:
+        - pi_reboot_marker.stat.exists
+        - pi_reboot_allowed | bool
+
+    - name: Avisar que falta reiniciar
+      ansible.builtin.debug:
+        msg: >-
+          REBOOT NECESSÁRIO para o AppArmor subir no kernel.
+          Rode "sudo reboot" quando puder (ou defina pi_reboot_allowed=true).
+      when:
+        - pi_reboot_marker.stat.exists
+        - not (pi_reboot_allowed | bool)
+
+    - name: Resumo final
+      ansible.builtin.debug:
+        msg:
+          - "AppArmor: {{ 'habilitado' if pi_apparmor_enabled else 'desligado no hardening' }}"
+          - "Firewall: {{ 'ufw ativo' if pi_firewall_enabled else 'desligado no hardening' }}"
+          - "Rode o playbooks/hardening_verify.yml para conferir o estado real."

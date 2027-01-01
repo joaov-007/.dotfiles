@@ -1,0 +1,72 @@
+---
+- name: Ensure fetchit home exists
+  ansible.builtin.file:
+    path: "{{ fetchit_home }}"
+    state: directory
+    owner: "{{ fetchit_user }}"
+    group: "{{ fetchit_user }}"
+    mode: "0755"
+
+- name: Ensure ansible remote tmp for fetchit user
+  ansible.builtin.file:
+    path: "/home/{{ fetchit_user }}/.ansible/tmp"
+    state: directory
+    owner: "{{ fetchit_user }}"
+    group: "{{ fetchit_user }}"
+    mode: "0700"
+
+- name: Deploy fetchit config
+  ansible.builtin.copy:
+    src: "{{ fetchit_config_src }}"
+    dest: "{{ fetchit_home }}/config.yaml"
+    owner: "{{ fetchit_user }}"
+    group: "{{ fetchit_user }}"
+    mode: "0644"
+  notify: Restart fetchit
+
+- name: Ensure user quadlet directory exists
+  ansible.builtin.file:
+    path: "/home/{{ fetchit_user }}/.config/containers/systemd"
+    state: directory
+    owner: "{{ fetchit_user }}"
+    group: "{{ fetchit_user }}"
+    mode: "0755"
+
+- name: Deploy fetchit quadlet
+  ansible.builtin.template:
+    src: fetchit.container.j2
+    dest: "/home/{{ fetchit_user }}/.config/containers/systemd/fetchit.container"
+    owner: "{{ fetchit_user }}"
+    group: "{{ fetchit_user }}"
+    mode: "0644"
+  notify: Reload fetchit quadlet
+
+- name: Check lingering for fetchit user
+  ansible.builtin.command: "loginctl show-user {{ fetchit_user }} --property=Linger"
+  register: fetchit_linger
+  changed_when: false
+  failed_when: false
+
+- name: Enable lingering for fetchit user
+  ansible.builtin.command: "loginctl enable-linger {{ fetchit_user }}"
+  when: "'Linger=yes' not in fetchit_linger.stdout"
+
+- name: Reload user systemd for quadlet
+  ansible.builtin.systemd:
+    scope: user
+    daemon_reload: true
+  become: true
+  become_user: "{{ fetchit_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ fetchit_uid }}"
+
+- name: Enable and start fetchit user service
+  ansible.builtin.systemd:
+    name: fetchit.service
+    scope: user
+    enabled: true
+    state: started
+  become: true
+  become_user: "{{ fetchit_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ fetchit_uid }}"

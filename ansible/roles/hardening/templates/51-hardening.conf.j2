@@ -1,0 +1,11 @@
+Unattended-Upgrade::Origins-Pattern {
+{% for origin in pi_unattended_upgrades_origins %}
+        "{{ origin }}";
+{% endfor %}
+};
+
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+Unattended-Upgrade::Automatic-Reboot "{{ 'true' if pi_unattended_upgrades_reboot | bool else 'false' }}";
+Unattended-Upgrade::Automatic-Reboot-Time "03:30";
+Unattended-Upgrade::SyslogEnable "true";

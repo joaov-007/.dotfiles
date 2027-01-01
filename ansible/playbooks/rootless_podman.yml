@@ -1,0 +1,7 @@
+---
+- name: Set up rootless Podman for dedicated user
+  hosts: raspberrypi
+  become: true
+  gather_facts: true
+  roles:
+    - role: rootless_podman

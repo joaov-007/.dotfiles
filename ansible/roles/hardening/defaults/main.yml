@@ -1,0 +1,40 @@
+---
+# Defaults próprios da role; as variáveis do perfil ficam em
+# group_vars/all/hardening.yml.
+
+# Pacotes base de segurança
+pi_common_packages:
+  - apparmor
+  - apparmor-utils
+  - auditd
+  - audispd-plugins
+  - aide
+  - aide-common
+  - fail2ban
+  - libpam-pwquality
+  - lynis
+  - needrestart
+  - ufw
+  - unattended-upgrades
+  - apt-listchanges
+  - nftables
+  - rkhunter
+  - debsums
+
+# Firewall
+pi_firewall_ssh_rate_limit: true
+
+# SSH
+pi_ssh_config_dir: /etc/ssh/sshd_config.d
+pi_ssh_hardening_file: /etc/ssh/sshd_config.d/00-hardening.conf
+# Usuário que recebe as chaves públicas.
+pi_ssh_admin_user: "{{ ansible_user }}"
+# Permitir forward de portas/agente (útil para túneis; menos seguro).
+pi_ssh_allow_tcp_forwarding: false
+pi_ssh_allow_agent_forwarding: false
+# Login interativo via PAM (necessário para 2FA, smartcard etc.).
+# Padrão acompanha a autenticação por senha; com chave-only pode ficar false.
+pi_ssh_kbd_interactive_auth: "{{ pi_ssh_password_auth }}"
+
+# Arquitetura usada nas regras do auditd (aarch64 vira arch=b64).
+pi_audit_arch: "{{ ansible_facts.architecture }}"

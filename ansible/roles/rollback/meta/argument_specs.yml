@@ -1,0 +1,67 @@
+---
+argument_specs:
+  main:
+    short_description: Desfaz o hardening de SSH e do sistema.
+    description: >-
+      Remove os drop-ins gerenciados, desliga o OTP do SSH e, com flags,
+      desativa firewall/fail2ban e reabilita serviços. Não reinstala pacotes
+      removidos nem desfaz alterações no cmdline.txt do AppArmor.
+    options:
+      rb_ssh_enabled:
+        type: bool
+        description: Executa o rollback do SSH.
+      rb_ssh_disable_otp:
+        type: bool
+        description: Remove o OTP do PAM e libera os métodos de autenticação.
+      rb_ssh_keep_port:
+        type: bool
+        description: Mantém a porta atual (ansible_port) no drop-in de rollback.
+      rb_ssh_config_dir:
+        type: path
+        description: Diretório de drop-ins do sshd.
+      rb_ssh_managed_files:
+        type: list
+        elements: path
+        description: Drop-ins do SSH que devem ser removidos.
+      rb_ssh_rollback_file:
+        type: path
+        description: Drop-in escrito pelo rollback para desligar o OTP.
+      rb_ssh_pam_file:
+        type: path
+        description: Arquivo PAM usado pelo sshd.
+      rb_ssh_pam_otp_line:
+        type: str
+        description: Linha do PAM que habilita o google-authenticator.
+      rb_system_enabled:
+        type: bool
+        description: Executa o rollback das configurações de sistema.
+      rb_sysctl_file:
+        type: path
+        description: Arquivo de sysctl criado pelo hardening.
+      rb_limits_file:
+        type: path
+        description: Arquivo de limites criado pelo hardening.
+      rb_needrestart_file:
+        type: path
+        description: Configuração do needrestart criada pelo hardening.
+      rb_pwquality_file:
+        type: path
+        description: Arquivo de pwquality editado pelo hardening.
+      rb_pwquality_marker:
+        type: str
+        description: Marcador do bloco de pwquality a remover.
+      rb_tmp_dropin:
+        type: path
+        description: Drop-in do tmp.mount criado pelo hardening.
+      rb_tmp_remount:
+        type: bool
+        description: Remonta /tmp sem noexec depois de remover o drop-in.
+      rb_reenable_services:
+        type: bool
+        description: Reabilita os serviços listados em pi_disable_services.
+      rb_firewall_disable:
+        type: bool
+        description: Desativa o ufw (as regras continuam salvas).
+      rb_fail2ban_disable:
+        type: bool
+        description: Para e desabilita o fail2ban.

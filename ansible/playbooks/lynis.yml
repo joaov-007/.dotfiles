@@ -1,0 +1,7 @@
+---
+- name: Install Lynis
+  hosts: raspberrypi
+  become: true
+  gather_facts: true
+  roles:
+    - role: lynis

@@ -1,0 +1,25 @@
+---
+# Uma única implementação de SSH no monorepo: a role sshd.
+# O perfil mapeia as variáveis pi_ssh_* para as variáveis da role.
+- name: Aplicar SSH gerenciado
+  ansible.builtin.include_role:
+    name: sshd
+  vars:
+    sshd_port: "{{ pi_ssh_port }}"
+    sshd_password_authentication: "{{ 'yes' if pi_ssh_password_auth | bool else 'no' }}"
+    sshd_kbd_interactive_authentication: "{{ 'yes' if pi_ssh_kbd_interactive_auth | bool else 'no' }}"
+    sshd_challenge_response_authentication: "{{ 'yes' if pi_ssh_kbd_interactive_auth | bool else 'no' }}"
+    sshd_permit_root_login: "{{ pi_ssh_permit_root_login }}"
+    sshd_allow_users: "{{ pi_ssh_allow_users }}"
+    sshd_authorized_keys: "{{ pi_ssh_authorized_keys }}"
+    sshd_admin_user: "{{ pi_ssh_admin_user }}"
+    sshd_config_dir: "{{ pi_ssh_config_dir }}"
+    sshd_hardening_file: "{{ pi_ssh_hardening_file }}"
+    sshd_allow_tcp_forwarding: "{{ pi_ssh_allow_tcp_forwarding }}"
+    sshd_allow_agent_forwarding: "{{ pi_ssh_allow_agent_forwarding }}"
+    # Este perfil é genérico: sem 2FA obrigatório e sem instalar OTP.
+    sshd_authentication_methods: ''
+    # Com kbd=false remove um OTP já existente do PAM; com kbd=true não mexe
+    # (adicionar OTP sozinho poderia trancar quem não tem token configurado).
+    sshd_manage_pam_google_authenticator: "{{ not (pi_ssh_kbd_interactive_auth | bool) }}"
+    sshd_pam_google_authenticator_state: "{{ 'present' if pi_ssh_kbd_interactive_auth | bool else 'absent' }}"

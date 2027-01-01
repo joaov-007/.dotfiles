@@ -1,0 +1,19 @@
+---
+- name: Reload fetchit quadlet
+  ansible.builtin.systemd:
+    scope: user
+    daemon_reload: true
+  become: true
+  become_user: "{{ fetchit_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ fetchit_uid }}"
+
+- name: Restart fetchit
+  ansible.builtin.systemd:
+    name: fetchit.service
+    scope: user
+    state: restarted
+  become: true
+  become_user: "{{ fetchit_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ fetchit_uid }}"

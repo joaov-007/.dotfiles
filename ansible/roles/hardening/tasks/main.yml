@@ -1,0 +1,35 @@
+---
+# Perfil de hardening de Raspberry Pi, aplicado por playbooks/hardening.yml.
+# Cada área também pode ser selecionada com --tags.
+- name: Base do sistema
+  ansible.builtin.import_tasks: common.yml
+  tags: [common]
+
+- name: Atualizações automáticas
+  ansible.builtin.import_tasks: updates.yml
+  tags: [updates]
+
+- name: AppArmor
+  ansible.builtin.import_tasks: apparmor.yml
+  tags: [apparmor]
+
+# Firewall antes do SSH: se a porta mudar, a regra nova já está aberta.
+- name: Firewall
+  ansible.builtin.import_tasks: firewall.yml
+  tags: [firewall]
+
+- name: SSH
+  ansible.builtin.import_tasks: ssh.yml
+  tags: [ssh]
+
+- name: Fail2ban
+  ansible.builtin.import_tasks: fail2ban.yml
+  tags: [fail2ban]
+
+- name: Auditd
+  ansible.builtin.import_tasks: auditd.yml
+  tags: [auditd]
+
+- name: AIDE
+  ansible.builtin.import_tasks: aide.yml
+  tags: [aide]
