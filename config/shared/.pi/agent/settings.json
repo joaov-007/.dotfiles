@@ -1,7 +1,5 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
-  "defaultProvider": "agentgateway",
-  "defaultModel": "auto",
   "theme": "stylix",
   "packages": [
     "npm:pi-web-access@0.48.0",
