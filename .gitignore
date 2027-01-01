@@ -14,6 +14,9 @@
 **/.ruff_cache/
 **/.venv/*
 
+*.example*.yml
+!ansible/inventory/hosts.example.yml
+
 **/node_modules*
 
 *stfolder*

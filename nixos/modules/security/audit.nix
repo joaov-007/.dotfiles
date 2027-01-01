@@ -4,8 +4,9 @@
   lib,
   pkgs,
   ...
-}: {
-  flake.modules.nixos.audit = {pkgs, ...}: {
+}:
+{
+  flake.modules.nixos.audit = { pkgs, ... }: {
     # Critical CIS-style audit rules for bacon.
     # security.audit.rules (list of rule strings) is written by NixOS to
     # /etc/audit/rules.d/ and auditd loads them at boot, so they reach
@@ -37,7 +38,33 @@
       # --- High-signal syscalls (kernel modules, time tampering) ---
       "-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k kernel_modules"
       "-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k time_change"
+      "-w /etc/localtime -p wa -k time_change"
+
+      # --- Audit config itself (tamper evidence) ---
+      "-w /etc/audit -p wa -k auditconfig"
+
+      # --- Privilege escalation and process injection ---
+      "-a always,exit -F arch=b64 -S execve -C uid!=euid -F euid=0 -k execpriv"
+      "-a always,exit -F arch=b32 -S execve -C uid!=euid -F euid=0 -k execpriv"
+      "-a always,exit -F arch=b64 -S ptrace -k ptrace"
+
+      # --- Mounts, deletions and failed access by real users ---
+      "-a always,exit -F arch=b64 -S mount -F auid>=1000 -F auid!=unset -k mounts"
+      "-a always,exit -F arch=b32 -S mount -F auid>=1000 -F auid!=unset -k mounts"
+      "-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat,renameat2 -F auid>=1000 -F auid!=unset -k delete"
+      "-a always,exit -F arch=b32 -S unlink,unlinkat,rename,renameat -F auid>=1000 -F auid!=unset -k delete"
+      "-a always,exit -F arch=b64 -S open,openat,truncate,ftruncate -F exit=-EACCES -F auid>=1000 -F auid!=unset -k access"
+      "-a always,exit -F arch=b64 -S open,openat,truncate,ftruncate -F exit=-EPERM -F auid>=1000 -F auid!=unset -k access"
+      "-a always,exit -F arch=b32 -S open,openat,truncate,ftruncate -F exit=-EACCES -F auid>=1000 -F auid!=unset -k access"
+      "-a always,exit -F arch=b32 -S open,openat,truncate,ftruncate -F exit=-EPERM -F auid>=1000 -F auid!=unset -k access"
+
+      # --- User-owned secrets and the configuration that defines this host ---
+      "-w /home/joaov/.ssh -p wa -k ssh_keys"
+      "-w /home/joaov/.dotfiles -p wa -k nixos_config"
     ];
+
+    # Kernel queue sized for the busier rule set above (NixOS default is 1024).
+    security.audit.backlogLimit = 8192;
 
     # Drop-in dir for runtime rule additions (kept in sync with NixOS)
     security.audit.package = pkgs.audit;

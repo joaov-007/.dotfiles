@@ -1,5 +1,9 @@
 {...}: {
-  flake.modules.nixos.clamav = {pkgs, ...}: {
+  flake.modules.nixos.clamav = {
+    pkgs,
+    config,
+    ...
+  }: {
     # ClamAV — honest use case on a Linux desktop: scanning files you'll forward
     # to Windows machines, not real-time Linux protection (signatures are ~all
     # Windows malware). On-demand Downloads scan only; daemon is socket-activated
@@ -43,7 +47,7 @@
 
         Ver detalhes: journalctl -u clamdscan --no-pager -n 80"
 
-                ${pkgs.libnotify}/bin/notify-send \
+                ${config.services.securityNotify.notifySend}/bin/notify-send \
                   --urgency=critical \
                   --icon=security-high \
                   --app-name="ClamAV" \

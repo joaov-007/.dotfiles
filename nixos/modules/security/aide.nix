@@ -1,5 +1,9 @@
 {pkgs, ...}: {
-  flake.modules.nixos.aide = {pkgs, ...}: {
+  flake.modules.nixos.aide = {
+    pkgs,
+    config,
+    ...
+  }: {
     # AIDE (Advanced Intrusion Detection Environment) — file integrity monitoring.
     # No NixOS module exists upstream; package + own systemd timer (Discourse consensus).
     # Monitor the mutable attack surface only: /nix/store is content-addressed and
@@ -124,7 +128,7 @@
         export DBUS_SESSION_BUS_ADDRESS="''${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$uid/bus}"
         export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$uid}"
 
-        ${pkgs.libnotify}/bin/notify-send -u critical "AIDE: integrity check FAILED" "Files changed — check: journalctl -u aide-check" || true
+        ${config.services.securityNotify.notifySend}/bin/notify-send -u critical "AIDE: integrity check FAILED" "Files changed — check: journalctl -u aide-check" || true
         ${pkgs.util-linux}/bin/logger -t aide-notify -- "AIDE integrity check failed; see journalctl -u aide-check" || true
       '';
     };

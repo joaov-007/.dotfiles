@@ -1,5 +1,9 @@
 {pkgs, ...}: {
-  flake.modules.nixos.loginAlert = {pkgs, ...}: {
+  flake.modules.nixos.loginAlert = {
+    pkgs,
+    config,
+    ...
+  }: {
     # Login/auth events are already in journald via auditd and logind. This
     # only surfaces them: sessions opened by another user, or failed auth.
     systemd.services.login-alert = {
@@ -13,7 +17,6 @@
       path = [
         pkgs.coreutils
         pkgs.gnugrep
-        pkgs.libnotify
         pkgs.systemd
         pkgs.util-linux
       ];
@@ -80,7 +83,7 @@
         "
         fi
 
-        ${pkgs.libnotify}/bin/notify-send \
+        ${config.services.securityNotify.notifySend}/bin/notify-send \
           --urgency=critical \
           --icon=security-high \
           --app-name="login-alert" \
